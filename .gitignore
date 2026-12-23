@@ -1,0 +1,6 @@
+/naskah
+/naskah.exe
+*.exe
+*.o
+/build/
+.DS_Store
