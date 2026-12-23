@@ -4,7 +4,7 @@
 
 Bahasa pemrograman bersintaks bahasa Indonesia untuk system programming dan general-purpose. File `.nsk` dikompilasi oleh `naskah` menjadi native executable (lewat kode C).
 
-**Status:** tahap awal. Compiler belum bisa mengompilasi program.
+**Status:** tahap awal. Lexer sudah jalan (`go run ./cmd/naskah token examples/halo.nsk`); compiler belum bisa mengompilasi program.
 
 ## Contoh
 ```
