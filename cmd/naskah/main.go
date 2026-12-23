@@ -2,28 +2,66 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
 
+	"naskahindo/internal/compiler"
 	"naskahindo/internal/lexer"
 )
 
-const versi = "0.0.2"
+const versi = "0.0.3"
+
+const pemakaian = "pemakaian: naskah versi | naskah token|bangun|jalan file.nsk"
 
 func main() {
-	switch {
-	case len(os.Args) == 2 && os.Args[1] == "versi":
+	if len(os.Args) == 2 && os.Args[1] == "versi" {
 		fmt.Println("naskah", versi)
-	case len(os.Args) == 3 && os.Args[1] == "token":
-		sumber, err := os.ReadFile(os.Args[2])
-		cek(err)
+		return
+	}
+	if len(os.Args) != 3 {
+		cek(errors.New(pemakaian))
+	}
+	perintah, berkas := os.Args[1], os.Args[2]
+	sumber, err := os.ReadFile(berkas)
+	cek(err)
+
+	nama := strings.TrimSuffix(filepath.Base(berkas), ".nsk")
+	if runtime.GOOS == "windows" {
+		nama += ".exe"
+	}
+
+	switch perintah {
+	case "token":
 		token, err := lexer.Pindai(string(sumber))
 		cek(err)
 		for _, t := range token {
 			fmt.Printf("%3d  %-10s %s\n", t.Baris, t.Jenis, t.Isi)
 		}
+	case "bangun":
+		if filepath.Ext(berkas) != ".nsk" {
+			cek(errors.New("nama file harus berakhiran .nsk"))
+		}
+		cek(compiler.Bangun(string(sumber), nama))
+		fmt.Println("jadi:", nama)
+	case "jalan":
+		folder, err := os.MkdirTemp("", "naskah")
+		cek(err)
+		program := filepath.Join(folder, nama)
+		err = compiler.Bangun(string(sumber), program)
+		if err == nil {
+			c := exec.Command(program)
+			c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+			err = c.Run()
+		}
+		os.RemoveAll(folder)
+		cek(err)
 	default:
-		cek(fmt.Errorf("pemakaian: naskah versi | naskah token file.nsk"))
+		cek(errors.New(pemakaian))
 	}
 }
 

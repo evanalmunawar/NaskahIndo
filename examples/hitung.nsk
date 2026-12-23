@@ -1,0 +1,5 @@
+fungsi utama():
+    tampilkan "Hasil hitungan:"
+    tampilkan 2 + 3 * 4
+    tampilkan (2 + 3) * 4
+    tampilkan 10 / 4.0

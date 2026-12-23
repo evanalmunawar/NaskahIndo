@@ -4,7 +4,7 @@
 
 Bahasa pemrograman bersintaks bahasa Indonesia untuk system programming dan general-purpose. File `.nsk` dikompilasi oleh `naskah` menjadi native executable (lewat kode C).
 
-**Status:** tahap awal. Lexer sudah jalan (`go run ./cmd/naskah token examples/halo.nsk`); compiler belum bisa mengompilasi program.
+**Status:** tahap awal. Sudah bisa mengompilasi `tampilkan` dan hitungan di dalam `fungsi utama()`.
 
 ## Contoh
 ```
@@ -13,10 +13,10 @@ fungsi utama():
 ```
 
 ## Menjalankan
-Butuh [Go](https://go.dev/dl/). Nantinya juga GCC atau Clang.
+Butuh [Go](https://go.dev/dl/). Juga GCC atau Clang.
 
 ```
-go run ./cmd/naskah versi
+go run ./cmd/naskah jalan examples/hitung.nsk
 go test ./...
 ```
 
