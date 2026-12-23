@@ -1,5 +1,6 @@
 fungsi utama():
     tampilkan "Hasil hitungan:"
     tampilkan 2 + 3 * 4
-    tampilkan (2 + 3) * 4
-    tampilkan 10 / 4.0
+    tampilkan 7 / 2
+    tampilkan 1,222226
+    tampilkan 1.000 * 2.500

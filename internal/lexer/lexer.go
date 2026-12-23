@@ -2,6 +2,7 @@ package lexer
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"unicode"
 )
@@ -27,6 +28,10 @@ type Token struct {
 }
 
 var kataKunci = map[string]bool{}
+
+var polaAngka = regexp.MustCompile(`^([0-9]+|[1-9][0-9]{0,2}(\.[0-9]{3})+)(,[0-9]+)?$`)
+
+func angka(c rune) bool { return c >= '0' && c <= '9' }
 
 func init() {
 	for _, k := range strings.Fields("fungsi hasil struktur tampilkan jika atau lainnya ulangi dari sampai selama dan bukan benar salah tunda pakai") {
@@ -84,17 +89,16 @@ func Pindai(sumber string) ([]Token, error) {
 				} else {
 					tambah(Nama, kata)
 				}
-			case c >= '0' && c <= '9':
-				for p < len(r) && r[p] >= '0' && r[p] <= '9' {
+			case angka(c):
+				// Titik = pemisah ribuan, koma = desimal (keduanya harus diapit digit).
+				for p < len(r) && (angka(r[p]) || ((r[p] == '.' || r[p] == ',') && p+1 < len(r) && angka(r[p+1]))) {
 					p++
 				}
-				if p+1 < len(r) && r[p] == '.' && r[p+1] >= '0' && r[p+1] <= '9' {
-					p++
-					for p < len(r) && r[p] >= '0' && r[p] <= '9' {
-						p++
-					}
+				tulisan := string(r[awal:p])
+				if !polaAngka.MatchString(tulisan) {
+					return nil, fmt.Errorf("baris %d: angka %q salah; desimal pakai koma (2,5), titik untuk ribuan (1.000), pemisah daftar pakai koma lalu spasi", no, tulisan)
 				}
-				tambah(Angka, string(r[awal:p]))
+				tambah(Angka, strings.ReplaceAll(strings.ReplaceAll(tulisan, ".", ""), ",", "."))
 			case c == '"':
 				p++
 				for p < len(r) && r[p] != '"' {

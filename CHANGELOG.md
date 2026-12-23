@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Desimal dengan koma, titik ribuan, `/` memberi nilai asli, tampilan maksimal 5 angka di belakang koma.
 - Kerangka awal repositori.
 - Lexer pertama dan perintah `naskah token`.
 - Parser, pemeriksa tipe, dan pembuat kode C. Perintah `naskah bangun` dan `naskah jalan`.

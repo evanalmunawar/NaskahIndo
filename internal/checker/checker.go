@@ -25,7 +25,12 @@ func periksa(e *parser.Ekspresi) error {
 			return salah("angka terlalu besar")
 		}
 		e.Tipe = "angka"
-	case "desimal", "teks":
+	case "desimal":
+		if _, err := strconv.ParseFloat(e.Isi, 64); err != nil {
+			return salah("angka terlalu besar")
+		}
+		e.Tipe = e.Op
+	case "teks":
 		e.Tipe = e.Op
 	case "negatif":
 		if err := periksa(e.Kiri); err != nil {
@@ -52,6 +57,9 @@ func periksa(e *parser.Ekspresi) error {
 				return salah("'%' hanya untuk angka bulat")
 			}
 			e.Tipe = "desimal"
+		}
+		if e.Op == "/" {
+			e.Tipe = "desimal" // pembagian selalu memberi nilai asli
 		}
 	}
 	return nil

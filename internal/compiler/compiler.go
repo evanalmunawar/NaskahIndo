@@ -40,7 +40,7 @@ func Bangun(sumber, keluaran string) error {
 	if err != nil {
 		return err
 	}
-	c := exec.Command(cc, "-x", "c", "-std=c11", "-O2", "-fwrapv", "-o", keluaran, "-")
+	c := exec.Command(cc, "-std=c11", "-O2", "-fwrapv", "-o", keluaran, "-x", "c", "-", "-lm")
 	c.Stdin = strings.NewReader(kode)
 	c.Stderr = os.Stderr
 	if err := c.Run(); err != nil {

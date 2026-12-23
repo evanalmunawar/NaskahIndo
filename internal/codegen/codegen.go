@@ -8,8 +8,10 @@ import (
 )
 
 const awal = `#include <inttypes.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void nsk_cek_nol(int nol, int baris) {
     if (nol) {
@@ -17,13 +19,57 @@ static void nsk_cek_nol(int nol, int baris) {
         exit(1);
     }
 }
-static int64_t nsk_bagi(int64_t a, int64_t b, int baris) {
+static double nsk_bagi(double a, double b, int baris) {
     nsk_cek_nol(b == 0, baris);
     return a / b;
 }
 static int64_t nsk_sisa(int64_t a, int64_t b, int baris) {
     nsk_cek_nol(b == 0, baris);
     return a % b;
+}
+
+/* Cetak bilangan bulat (deretan digit) dengan titik tiap tiga angka. */
+static void nsk_ribuan(const char *d, int n) {
+    for (int i = 0; i < n; i++) {
+        if (i > 0 && (n - i) % 3 == 0) putchar('.');
+        putchar(d[i]);
+    }
+}
+static void nsk_tulis_angka(int64_t x) {
+    char s[32];
+    snprintf(s, sizeof s, "%" PRId64, x);
+    const char *d = s;
+    if (*d == '-') putchar(*d++);
+    nsk_ribuan(d, (int)strlen(d));
+    putchar('\n');
+}
+/* Maksimal 5 angka di belakang koma, angka ke-6 >= 5 dibulatkan ke atas. */
+static void nsk_tulis_desimal(double x, int baris) {
+    if (!isfinite(x)) {
+        fprintf(stderr, "baris %d: angka terlalu besar\n", baris);
+        exit(1);
+    }
+    char s[40], b[400];
+    snprintf(s, sizeof s, "%.14e", fabs(x)); /* 15 angka penting */
+    int pos = atoi(strchr(s, 'e') + 1) + 1;  /* jumlah digit sebelum koma */
+    memmove(s + 1, s + 2, 14);               /* buang titik */
+#define DIGIT(k) ((k) >= 0 && (k) < 15 ? s[k] : '0')
+    int n = 0;
+    b[n++] = '0'; /* tempat simpanan */
+    for (int k = pos > 0 ? 0 : pos - 1; k < pos + 5; k++) b[n++] = DIGIT(k);
+    if (DIGIT(pos + 5) >= '5') {
+        int i = n - 1;
+        while (b[i] == '9') b[i--] = '0';
+        b[i]++;
+    }
+#undef DIGIT
+    int bulat = n - 5, awal = 0, akhir = n;
+    while (awal < bulat - 1 && b[awal] == '0') awal++;
+    while (akhir > bulat && b[akhir - 1] == '0') akhir--;
+    if (x < 0 && strspn(b, "0") < (size_t)n) putchar('-');
+    nsk_ribuan(b + awal, bulat - awal);
+    if (akhir > bulat) printf(",%.*s", akhir - bulat, b + bulat);
+    putchar('\n');
 }
 
 int main(void) {
@@ -34,12 +80,14 @@ func Hasilkan(p *parser.Program) string {
 	var b strings.Builder
 	b.WriteString(awal)
 	for _, e := range p.Tampilkan {
-		format := map[string]string{
-			"angka":   `"%" PRId64 "\n"`,
-			"desimal": `"%g\n"`,
-			"teks":    `"%s\n"`,
-		}[e.Tipe]
-		fmt.Fprintf(&b, "    printf(%s, %s);\n", format, ekspresi(e))
+		switch e.Tipe {
+		case "angka":
+			fmt.Fprintf(&b, "    nsk_tulis_angka(%s);\n", ekspresi(e))
+		case "desimal":
+			fmt.Fprintf(&b, "    nsk_tulis_desimal(%s, %d);\n", ekspresi(e), e.Baris)
+		default:
+			fmt.Fprintf(&b, "    puts(%s);\n", ekspresi(e))
+		}
 	}
 	b.WriteString("    return 0;\n}\n")
 	return b.String()
@@ -62,9 +110,11 @@ func ekspresi(e *parser.Ekspresi) string {
 		return "(-" + ekspresi(e.Kiri) + ")"
 	}
 	a, b := ekspresi(e.Kiri), ekspresi(e.Kanan)
-	if e.Tipe == "angka" && (e.Op == "/" || e.Op == "%") {
-		nama := map[string]string{"/": "nsk_bagi", "%": "nsk_sisa"}[e.Op]
-		return fmt.Sprintf("%s(%s, %s, %d)", nama, a, b, e.Baris)
+	switch {
+	case e.Op == "/":
+		return fmt.Sprintf("nsk_bagi((double)%s, (double)%s, %d)", a, b, e.Baris)
+	case e.Op == "%":
+		return fmt.Sprintf("nsk_sisa(%s, %s, %d)", a, b, e.Baris)
 	}
 	return "(" + a + " " + e.Op + " " + b + ")"
 }

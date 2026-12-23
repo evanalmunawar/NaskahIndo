@@ -7,7 +7,27 @@ import (
 )
 
 func TestJalankan(t *testing.T) {
-	sumber := "fungsi utama():\n    tampilkan 2 + 3 * 4\n    tampilkan (2 + 3) * 4\n    tampilkan 7 / 2\n    tampilkan 7 / 2.0\n    tampilkan \"a\\b 100%?\"\n"
+	kasus := [][2]string{
+		{"2 + 3 * 4", "14"},
+		{"7 / 2", "3,5"},
+		{"10 / 2", "5"},
+		{"2,5 * 2", "5"},
+		{"1,222226", "1,22223"},
+		{"1,222222", "1,22222"},
+		{"1,222225", "1,22223"},
+		{"0,1 + 0,2", "0,3"},
+		{"9,999999", "10"},
+		{"0 - 0,000001", "0"},
+		{"-0,000005", "-0,00001"},
+		{"1.000 * 1.000", "1.000.000"},
+		{"1.234.567,5", "1.234.567,5"},
+		{`"a\b 100%?"`, `a\b 100%?`},
+	}
+	sumber, mau := "fungsi utama():\n", ""
+	for _, k := range kasus {
+		sumber += "    tampilkan " + k[0] + "\n"
+		mau += k[1] + "\n"
+	}
 	program := filepath.Join(t.TempDir(), "uji.exe")
 	if err := Bangun(sumber, program); err != nil {
 		t.Fatal(err)
@@ -16,14 +36,13 @@ func TestJalankan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mau := "14\n20\n3\n3.5\na\\b 100%?\n"
 	if string(keluaran) != mau {
 		t.Fatalf("dapat %q", keluaran)
 	}
 }
 
 func TestDitolak(t *testing.T) {
-	for _, isi := range []string{`"a" + 1`, "5.0 % 2", "(1 + 2", "1 2", "x"} {
+	for _, isi := range []string{`"a" + 1`, "5,0 % 2", "1.5", "0.500", "1,2,3", "(1 + 2", "1 2", "x"} {
 		if _, err := KeC("fungsi utama():\n    tampilkan " + isi + "\n"); err == nil {
 			t.Errorf("harusnya ditolak: %s", isi)
 		}
