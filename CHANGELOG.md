@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Input keyboard dan angka acak.
 - Fungsi dengan parameter, `hasil`, dan rekursi.
 - Perulangan `ulangi` dan `selama`.
 - Percabangan `jika`, perbandingan, dan logika.

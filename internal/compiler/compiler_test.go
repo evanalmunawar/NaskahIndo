@@ -3,6 +3,7 @@ package compiler
 import (
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -173,5 +174,30 @@ fungsi cetak(n: angka) -> angka:
 		if _, err := KeC("fungsi utama():\n    " + isi + "\n"); err == nil {
 			t.Errorf("harusnya ditolak: %s", isi)
 		}
+	}
+}
+
+func TestMasukan(t *testing.T) {
+	sumber := `fungsi utama():
+    nama = tanya_teks("")
+    a = tanya_angka("")
+    b = tanya_desimal("")
+    tampilkan nama
+    tampilkan a + b
+    tampilkan acak(7, 7)
+`
+	program := filepath.Join(t.TempDir(), "masukan.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(program)
+	c.Stdin = strings.NewReader("Budi\n1.5\n1.000\n2,5\n")
+	keluaran, err := c.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mau := "Itu bukan angka bulat, coba lagi.\nBudi\n1.002,5\n7\n"
+	if string(keluaran) != mau {
+		t.Fatalf("dapat %q", keluaran)
 	}
 }

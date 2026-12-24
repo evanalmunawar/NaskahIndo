@@ -28,6 +28,9 @@ func Periksa(p *parser.Program) error {
 		if _, ada := v.fungsi[f.Nama]; ada {
 			return fmt.Errorf("baris %d: fungsi %q sudah ada", f.Baris, f.Nama)
 		}
+		if bawaan[f.Nama] != nil {
+			return fmt.Errorf("baris %d: %q sudah dipakai fungsi bawaan", f.Baris, f.Nama)
+		}
 		v.fungsi[f.Nama] = i
 	}
 	i, ada := v.fungsi["utama"]
@@ -70,11 +73,14 @@ func muat(wadah, isi string) bool {
 
 // panggil memeriksa nama fungsi dan nilai yang dikirim.
 func (v *pemeriksa) panggil(e *parser.Ekspresi) error {
-	i, ada := v.fungsi[e.Isi]
-	if !ada {
-		return fmt.Errorf("baris %d: fungsi %q belum dibuat", e.Baris, e.Isi)
+	f, i := bawaan[e.Isi], -1
+	if f == nil {
+		n, ada := v.fungsi[e.Isi]
+		if !ada {
+			return fmt.Errorf("baris %d: fungsi %q belum dibuat", e.Baris, e.Isi)
+		}
+		f, i = v.daftar[n], n
 	}
-	f := v.daftar[i]
 	if len(e.Arg) != len(f.Param) {
 		return fmt.Errorf("baris %d: fungsi %q butuh %d nilai, diberi %d", e.Baris, f.Nama, len(f.Param), len(e.Arg))
 	}

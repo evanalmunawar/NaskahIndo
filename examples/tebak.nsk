@@ -1,0 +1,14 @@
+fungsi utama():
+    rahasia = acak(1, 100)
+    tebakan = 0
+    percobaan = 0
+    tampilkan "Tebak angka 1 sampai 100"
+    selama tebakan != rahasia:
+        tebakan = tanya_angka("Tebakanmu: ")
+        percobaan = percobaan + 1
+        jika tebakan < rahasia:
+            tampilkan "Terlalu kecil"
+        atau jika tebakan > rahasia:
+            tampilkan "Terlalu besar"
+    tampilkan "Benar! Jumlah percobaan:"
+    tampilkan percobaan

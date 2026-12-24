@@ -7,11 +7,13 @@ import (
 	"naskahindo/internal/parser"
 )
 
-const awal = `#include <inttypes.h>
+const awal = `#include <errno.h>
+#include <inttypes.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static void nsk_cek_nol(int nol, int baris) {
     if (nol) {
@@ -86,6 +88,7 @@ var tipeC = map[string]string{"": "void", "angka": "int64_t", "desimal": "double
 func Hasilkan(p *parser.Program) string {
 	var b strings.Builder
 	b.WriteString(awal)
+	b.WriteString(bawaan)
 	utama := 0
 	kepala := make([]string, len(p.Fungsi))
 	for i, f := range p.Fungsi {
@@ -107,7 +110,7 @@ func Hasilkan(p *parser.Program) string {
 		blok(&b, f.Isi)
 		b.WriteString("}\n")
 	}
-	fmt.Fprintf(&b, "int main(void) {\n    nsk_f%d();\n    return 0;\n}\n", utama)
+	fmt.Fprintf(&b, "int main(void) {\n    srand((unsigned)time(NULL));\n    nsk_f%d();\n    return 0;\n}\n", utama)
 	return b.String()
 }
 
@@ -190,7 +193,11 @@ func ekspresi(e *parser.Ekspresi) string {
 			fmt.Fprintf(&simpan, "%s %s = %s; ", tipeC[a.Tipe], n, ekspresi(a))
 			nama = append(nama, n)
 		}
-		panggil := fmt.Sprintf("nsk_f%d(%s)", e.Nomor, strings.Join(nama, ", "))
+		fungsi := fmt.Sprintf("nsk_f%d", e.Nomor)
+		if e.Nomor < 0 {
+			fungsi = "nsk_" + e.Isi // fungsi bawaan
+		}
+		panggil := fungsi + "(" + strings.Join(nama, ", ") + ")"
 		if len(nama) == 0 {
 			return panggil
 		}
