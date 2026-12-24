@@ -1,0 +1,8 @@
+fungsi utama():
+    nama = "Budi"
+    harga = 12.500
+    jumlah = 3
+    total = harga * jumlah
+    tampilkan nama
+    tampilkan total
+    tampilkan total / 7

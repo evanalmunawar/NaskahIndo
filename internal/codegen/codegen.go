@@ -79,7 +79,16 @@ int main(void) {
 func Hasilkan(p *parser.Program) string {
 	var b strings.Builder
 	b.WriteString(awal)
-	for _, e := range p.Tampilkan {
+	for _, c := range p.Perintah {
+		e := c.Nilai
+		if c.Nama != "" {
+			jenis := ""
+			if c.Baru {
+				jenis = map[string]string{"angka": "int64_t ", "desimal": "double ", "teks": "const char *"}[e.Tipe]
+			}
+			fmt.Fprintf(&b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, ekspresi(e))
+			continue
+		}
 		switch e.Tipe {
 		case "angka":
 			fmt.Fprintf(&b, "    nsk_tulis_angka(%s);\n", ekspresi(e))
@@ -95,6 +104,8 @@ func Hasilkan(p *parser.Program) string {
 
 func ekspresi(e *parser.Ekspresi) string {
 	switch e.Op {
+	case "var":
+		return fmt.Sprintf("nsk_v%d", e.Nomor)
 	case "angka":
 		// Buang nol di depan agar C tidak membacanya sebagai oktal.
 		s := strings.TrimLeft(e.Isi, "0")

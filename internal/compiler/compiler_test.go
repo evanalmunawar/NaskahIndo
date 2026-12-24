@@ -48,3 +48,23 @@ func TestDitolak(t *testing.T) {
 		}
 	}
 }
+
+func TestVariabel(t *testing.T) {
+	sumber := "fungsi utama():\n    nama = \"Budi\"\n    x = 10\n    x = x + 5\n    y = 2,5\n    y = x\n    tampilkan nama\n    tampilkan x\n    tampilkan y / 2\n"
+	program := filepath.Join(t.TempDir(), "var.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	keluaran, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(keluaran) != "Budi\n15\n7,5\n" {
+		t.Fatalf("dapat %q", keluaran)
+	}
+	for _, isi := range []string{"x = x + 1", "x = 1\n    x = \"a\"", "x = 1\n    x = x / 2", "tampilkan y"} {
+		if _, err := KeC("fungsi utama():\n    " + isi + "\n"); err == nil {
+			t.Errorf("harusnya ditolak: %s", isi)
+		}
+	}
+}

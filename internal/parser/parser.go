@@ -8,17 +8,26 @@ import (
 
 // Ekspresi adalah simpul AST yang menghasilkan nilai.
 type Ekspresi struct {
-	Op    string // "angka", "desimal", "teks", "negatif", "+", "-", "*", "/", "%"
+	Op    string // "var", "angka", "desimal", "teks", "negatif", "+", "-", "*", "/", "%"
 	Isi   string
 	Kiri  *Ekspresi
 	Kanan *Ekspresi
 	Baris int
 	Tipe  string // diisi oleh checker
+	Nomor int    // nomor variabel, diisi oleh checker
+}
+
+// Perintah adalah "tampilkan nilai" (Nama kosong) atau "Nama = nilai".
+type Perintah struct {
+	Nama  string
+	Nilai *Ekspresi
+	Nomor int  // nomor variabel, diisi oleh checker
+	Baru  bool // variabel pertama kali dibuat, diisi oleh checker
 }
 
 // Program berisi perintah di dalam fungsi utama.
 type Program struct {
-	Tampilkan []*Ekspresi
+	Perintah []*Perintah
 }
 
 type parser struct {
@@ -60,10 +69,15 @@ func Urai(token []lexer.Token) (*Program, error) {
 
 	prog := &Program{}
 	for p.lihat().Jenis != lexer.Keluar {
-		if !p.adalah("tampilkan") {
-			return nil, p.salah("untuk sekarang hanya 'tampilkan' yang didukung")
+		perintah := &Perintah{}
+		switch t := p.maju(); {
+		case t.Jenis == lexer.Kunci && t.Isi == "tampilkan":
+		case t.Jenis == lexer.Nama && p.adalah("="):
+			p.maju()
+			perintah.Nama = t.Isi
+		default:
+			return nil, fmt.Errorf("baris %d: untuk sekarang hanya 'tampilkan' dan 'nama = nilai' yang didukung", t.Baris)
 		}
-		p.maju()
 		e, err := p.jumlah()
 		if err != nil {
 			return nil, err
@@ -71,7 +85,8 @@ func Urai(token []lexer.Token) (*Program, error) {
 		if p.maju().Jenis != lexer.BarisBaru {
 			return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah ekspresi", e.Baris)
 		}
-		prog.Tampilkan = append(prog.Tampilkan, e)
+		perintah.Nilai = e
+		prog.Perintah = append(prog.Perintah, perintah)
 	}
 	p.maju()
 	if p.lihat().Jenis != lexer.Akhir {
@@ -124,6 +139,9 @@ func (p *parser) tunggal() (*Ekspresi, error) {
 			}
 		}
 		return &Ekspresi{Op: op, Isi: t.Isi, Baris: t.Baris}, nil
+	case t.Jenis == lexer.Nama:
+		p.maju()
+		return &Ekspresi{Op: "var", Isi: t.Isi, Baris: t.Baris}, nil
 	case t.Jenis == lexer.Teks:
 		p.maju()
 		return &Ekspresi{Op: "teks", Isi: t.Isi, Baris: t.Baris}, nil
@@ -146,5 +164,5 @@ func (p *parser) tunggal() (*Ekspresi, error) {
 		p.maju()
 		return e, nil
 	}
-	return nil, p.salah("diharapkan angka, teks, atau '('")
+	return nil, p.salah("diharapkan angka, teks, nama variabel, atau '('")
 }
