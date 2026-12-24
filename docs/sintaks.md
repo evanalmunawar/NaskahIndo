@@ -6,6 +6,7 @@
 - Variabel: `nama = nilai`. Tipe ditebak dari isi pertama dan tidak bisa berganti (variabel `desimal` boleh diisi `angka`).
 - Percabangan: `jika`, `atau jika`, `lainnya`. Variabel yang dibuat di dalam blok hanya berlaku di blok itu.
 - Perbandingan `== != < > <= >=`, logika `dan atau bukan`, nilai `benar salah`.
+- Perulangan: `ulangi i dari 1 sampai 5:` (angka terakhir ikut) dan `selama syarat:`.
 - Tipe: `angka`, `desimal`, `teks`, `logika`, `daftar`.
 - Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `tunda` `pakai`
 - Bawaan memori: `alokasikan`, `bebaskan`.

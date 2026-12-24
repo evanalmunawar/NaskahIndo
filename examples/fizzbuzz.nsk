@@ -1,0 +1,10 @@
+fungsi utama():
+    ulangi i dari 1 sampai 15:
+        jika i % 15 == 0:
+            tampilkan "FizzBuzz"
+        atau jika i % 3 == 0:
+            tampilkan "Fizz"
+        atau jika i % 5 == 0:
+            tampilkan "Buzz"
+        lainnya:
+            tampilkan i

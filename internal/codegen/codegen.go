@@ -101,6 +101,18 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			b.WriteString("    } else {\n")
 			blok(b, c.Lain)
 			b.WriteString("    }\n")
+		case c.Jenis == "selama":
+			fmt.Fprintf(b, "    while (%s) {\n", ekspresi(e))
+			blok(b, c.Maka)
+			b.WriteString("    }\n")
+		case c.Jenis == "ulangi":
+			// Batas dihitung sekali; keluar sebelum pencacah bisa meluap.
+			n := c.Nomor
+			fmt.Fprintf(b, "    {\n    int64_t nsk_a%d = %s, nsk_b%d = %s;\n", n, ekspresi(e), n, ekspresi(c.Sampai))
+			fmt.Fprintf(b, "    if (nsk_a%d <= nsk_b%d) for (int64_t nsk_i%d = nsk_a%d;; nsk_i%d++) {\n", n, n, n, n, n)
+			fmt.Fprintf(b, "    int64_t nsk_v%d = nsk_i%d;\n", n, n)
+			blok(b, c.Maka)
+			fmt.Fprintf(b, "    if (nsk_i%d == nsk_b%d) break;\n    }\n    }\n", n, n)
 		case c.Jenis == "isi":
 			jenis := ""
 			if c.Baru {

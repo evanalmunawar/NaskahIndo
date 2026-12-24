@@ -19,13 +19,14 @@ type Ekspresi struct {
 
 // Perintah adalah "tampilkan nilai", "Nama = nilai", atau "jika".
 type Perintah struct {
-	Jenis string // "tampilkan", "isi", "jika"
-	Nama  string
-	Nilai *Ekspresi // untuk "jika": syaratnya
-	Maka  []*Perintah
-	Lain  []*Perintah
-	Nomor int  // nomor variabel, diisi oleh checker
-	Baru  bool // variabel pertama kali dibuat, diisi oleh checker
+	Jenis  string // "tampilkan", "isi", "jika", "selama", "ulangi"
+	Nama   string
+	Nilai  *Ekspresi   // untuk "jika": syaratnya
+	Maka   []*Perintah // isi blok "jika", "selama", atau "ulangi"
+	Sampai *Ekspresi   // batas akhir "ulangi" (Nilai adalah batas awal)
+	Lain   []*Perintah
+	Nomor  int  // nomor variabel, diisi oleh checker
+	Baru   bool // variabel pertama kali dibuat, diisi oleh checker
 }
 
 // Program berisi perintah di dalam fungsi utama.
@@ -102,6 +103,22 @@ func (p *parser) perintah() (*Perintah, error) {
 		p.maju()
 		return p.jika()
 	}
+	if p.adalah("selama") {
+		p.maju()
+		syarat, err := p.ekspresi()
+		if err != nil {
+			return nil, err
+		}
+		isi, err := p.blok()
+		if err != nil {
+			return nil, err
+		}
+		return &Perintah{Jenis: "selama", Nilai: syarat, Maka: isi}, nil
+	}
+	if p.adalah("ulangi") {
+		p.maju()
+		return p.ulangi()
+	}
 	c := &Perintah{}
 	switch t := p.maju(); {
 	case t.Jenis == lexer.Kunci && t.Isi == "tampilkan":
@@ -120,6 +137,32 @@ func (p *parser) perintah() (*Perintah, error) {
 		return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah ekspresi", e.Baris)
 	}
 	c.Nilai = e
+	return c, nil
+}
+
+// ulangi membaca "i dari a sampai b:" beserta bloknya.
+func (p *parser) ulangi() (*Perintah, error) {
+	bentuk := "bentuknya 'ulangi i dari 1 sampai 5:'"
+	nama := p.maju()
+	if nama.Jenis != lexer.Nama || !p.adalah("dari") {
+		return nil, p.salah(bentuk)
+	}
+	p.maju()
+	c := &Perintah{Jenis: "ulangi", Nama: nama.Isi}
+	var err error
+	if c.Nilai, err = p.ekspresi(); err != nil {
+		return nil, err
+	}
+	if !p.adalah("sampai") {
+		return nil, p.salah(bentuk)
+	}
+	p.maju()
+	if c.Sampai, err = p.ekspresi(); err != nil {
+		return nil, err
+	}
+	if c.Maka, err = p.blok(); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 

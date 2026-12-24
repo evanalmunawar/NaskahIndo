@@ -14,7 +14,7 @@ import (
 	"naskahindo/internal/lexer"
 )
 
-const versi = "0.0.6"
+const versi = "0.0.7"
 
 const pemakaian = "pemakaian: naskah versi | naskah token|bangun|jalan file.nsk"
 

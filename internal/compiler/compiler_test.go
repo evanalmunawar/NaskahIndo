@@ -101,3 +101,35 @@ func TestJika(t *testing.T) {
 		}
 	}
 }
+
+func TestUlang(t *testing.T) {
+	sumber := `fungsi utama():
+    total = 0
+    ulangi i dari 1 sampai 100:
+        total = total + i
+    tampilkan total
+    x = 3
+    selama x > 0:
+        ulangi i dari x sampai 3:
+            tampilkan i
+        x = x - 1
+    ulangi i dari 5 sampai 1:
+        tampilkan "tidak muncul"
+`
+	program := filepath.Join(t.TempDir(), "ulang.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	keluaran, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(keluaran) != "5.050\n3\n2\n3\n1\n2\n3\n" {
+		t.Fatalf("dapat %q", keluaran)
+	}
+	for _, isi := range []string{"ulangi i dari 1 sampai 2,5:\n        tampilkan i", "ulangi i dari 1 sampai 2:\n        tampilkan i\n    tampilkan i", "selama 1:\n        tampilkan 1"} {
+		if _, err := KeC("fungsi utama():\n    " + isi + "\n"); err == nil {
+			t.Errorf("harusnya ditolak: %s", isi)
+		}
+	}
+}

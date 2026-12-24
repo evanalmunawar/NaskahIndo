@@ -44,6 +44,31 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 			if err := v.blok(c.Lain); err != nil {
 				return err
 			}
+		case "selama":
+			if c.Nilai.Tipe != "logika" {
+				return fmt.Errorf("baris %d: syarat 'selama' harus benar/salah", c.Nilai.Baris)
+			}
+			if err := v.blok(c.Maka); err != nil {
+				return err
+			}
+		case "ulangi":
+			if err := v.periksa(c.Sampai); err != nil {
+				return err
+			}
+			if c.Nilai.Tipe != "angka" || c.Sampai.Tipe != "angka" {
+				return fmt.Errorf("baris %d: batas 'ulangi' harus angka bulat", c.Nilai.Baris)
+			}
+			if _, ada := v.nama[c.Nama]; ada {
+				return fmt.Errorf("baris %d: nama %q sudah dipakai variabel lain", c.Nilai.Baris, c.Nama)
+			}
+			c.Nomor = v.jumlah
+			v.jumlah++
+			v.nama[c.Nama] = variabel{c.Nomor, "angka"}
+			err := v.blok(c.Maka)
+			delete(v.nama, c.Nama)
+			if err != nil {
+				return err
+			}
 		case "isi":
 			lama, ada := v.nama[c.Nama]
 			if !ada {
