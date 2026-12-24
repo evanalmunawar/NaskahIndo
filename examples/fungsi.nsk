@@ -1,0 +1,11 @@
+fungsi utama():
+    tampilkan tambah(2, 3)
+    tampilkan faktorial(10)
+
+fungsi tambah(a: angka, b: angka) -> angka:
+    hasil a + b
+
+fungsi faktorial(n: angka) -> angka:
+    jika n <= 1:
+        hasil 1
+    hasil n * faktorial(n - 1)

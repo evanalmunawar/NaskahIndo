@@ -12,6 +12,7 @@ type Ekspresi struct {
 	Isi   string
 	Kiri  *Ekspresi
 	Kanan *Ekspresi
+	Arg   []*Ekspresi // nilai untuk "panggil"
 	Baris int
 	Tipe  string // diisi oleh checker
 	Nomor int    // nomor variabel, diisi oleh checker
@@ -19,7 +20,7 @@ type Ekspresi struct {
 
 // Perintah adalah "tampilkan nilai", "Nama = nilai", atau "jika".
 type Perintah struct {
-	Jenis  string // "tampilkan", "isi", "jika", "selama", "ulangi"
+	Jenis  string // "tampilkan", "isi", "jika", "selama", "ulangi", "panggil", "hasil"
 	Nama   string
 	Nilai  *Ekspresi   // untuk "jika": syaratnya
 	Maka   []*Perintah // isi blok "jika", "selama", atau "ulangi"
@@ -29,9 +30,24 @@ type Perintah struct {
 	Baru   bool // variabel pertama kali dibuat, diisi oleh checker
 }
 
-// Program berisi perintah di dalam fungsi utama.
+// Param adalah satu parameter fungsi.
+type Param struct {
+	Nama, Tipe string
+	Nomor      int // diisi oleh checker
+}
+
+// Fungsi adalah satu definisi fungsi.
+type Fungsi struct {
+	Nama  string
+	Param []*Param
+	Hasil string // kosong bila tidak mengembalikan nilai
+	Isi   []*Perintah
+	Baris int
+}
+
+// Program adalah daftar semua fungsi.
 type Program struct {
-	Perintah []*Perintah
+	Fungsi []*Fungsi
 }
 
 type parser struct {
@@ -61,20 +77,63 @@ func (p *parser) salah(pesan string) error {
 // Urai menyusun token menjadi Program.
 func Urai(token []lexer.Token) (*Program, error) {
 	p := &parser{token: token}
-	for _, isi := range []string{"fungsi", "utama", "(", ")"} {
-		if p.lihat().Isi != isi {
-			return nil, p.salah("program harus diawali 'fungsi utama():'")
+	prog := &Program{}
+	for p.lihat().Jenis != lexer.Akhir {
+		f, err := p.fungsi()
+		if err != nil {
+			return nil, err
+		}
+		prog.Fungsi = append(prog.Fungsi, f)
+	}
+	return prog, nil
+}
+
+func (p *parser) fungsi() (*Fungsi, error) {
+	if !p.adalah("fungsi") {
+		return nil, p.salah("di luar fungsi hanya boleh ada definisi 'fungsi'")
+	}
+	p.maju()
+	nama := p.maju()
+	if nama.Jenis != lexer.Nama || !p.adalah("(") {
+		return nil, p.salah("bentuknya 'fungsi nama(a: angka) -> angka:'")
+	}
+	p.maju()
+	f := &Fungsi{Nama: nama.Isi, Baris: nama.Baris}
+	for !p.adalah(")") {
+		n := p.maju()
+		if n.Jenis != lexer.Nama || !p.adalah(":") {
+			return nil, p.salah("parameter ditulis 'nama: tipe'")
 		}
 		p.maju()
+		tipe, err := p.tipe()
+		if err != nil {
+			return nil, err
+		}
+		f.Param = append(f.Param, &Param{Nama: n.Isi, Tipe: tipe})
+		if p.adalah(",") {
+			p.maju()
+		} else if !p.adalah(")") {
+			return nil, p.salah("pisahkan parameter dengan koma")
+		}
 	}
-	daftar, err := p.blok()
-	if err != nil {
-		return nil, err
+	p.maju()
+	var err error
+	if p.adalah("->") {
+		p.maju()
+		if f.Hasil, err = p.tipe(); err != nil {
+			return nil, err
+		}
 	}
-	if p.lihat().Jenis != lexer.Akhir {
-		return nil, p.salah("untuk sekarang hanya boleh ada fungsi utama")
+	f.Isi, err = p.blok()
+	return f, err
+}
+
+func (p *parser) tipe() (string, error) {
+	switch p.lihat().Isi {
+	case "angka", "desimal", "teks", "logika":
+		return p.maju().Isi, nil
 	}
-	return &Program{Perintah: daftar}, nil
+	return "", p.salah("tipe harus angka, desimal, teks, atau logika")
 }
 
 // blok membaca ":" lalu perintah-perintah yang menjorok.
@@ -119,10 +178,22 @@ func (p *parser) perintah() (*Perintah, error) {
 		p.maju()
 		return p.ulangi()
 	}
+	if t := p.lihat(); t.Jenis == lexer.Nama && p.token[p.pos+1].Isi == "(" {
+		e, err := p.tunggal()
+		if err != nil {
+			return nil, err
+		}
+		if p.maju().Jenis != lexer.BarisBaru {
+			return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah pemanggilan fungsi", t.Baris)
+		}
+		return &Perintah{Jenis: "panggil", Nilai: e}, nil
+	}
 	c := &Perintah{}
 	switch t := p.maju(); {
 	case t.Jenis == lexer.Kunci && t.Isi == "tampilkan":
 		c.Jenis = "tampilkan"
+	case t.Jenis == lexer.Kunci && t.Isi == "hasil":
+		c.Jenis = "hasil"
 	case t.Jenis == lexer.Nama && p.adalah("="):
 		p.maju()
 		c.Jenis, c.Nama = "isi", t.Isi
@@ -282,7 +353,25 @@ func (p *parser) tunggal() (*Ekspresi, error) {
 		return &Ekspresi{Op: op, Isi: t.Isi, Baris: t.Baris}, nil
 	case t.Jenis == lexer.Nama:
 		p.maju()
-		return &Ekspresi{Op: "var", Isi: t.Isi, Baris: t.Baris}, nil
+		if !p.adalah("(") {
+			return &Ekspresi{Op: "var", Isi: t.Isi, Baris: t.Baris}, nil
+		}
+		p.maju()
+		e := &Ekspresi{Op: "panggil", Isi: t.Isi, Baris: t.Baris}
+		for !p.adalah(")") {
+			a, err := p.ekspresi()
+			if err != nil {
+				return nil, err
+			}
+			e.Arg = append(e.Arg, a)
+			if p.adalah(",") {
+				p.maju()
+			} else if !p.adalah(")") {
+				return nil, p.salah("pisahkan nilai dengan koma lalu spasi")
+			}
+		}
+		p.maju()
+		return e, nil
 	case t.Jenis == lexer.Teks:
 		p.maju()
 		return &Ekspresi{Op: "teks", Isi: t.Isi, Baris: t.Baris}, nil

@@ -7,6 +7,7 @@
 - Percabangan: `jika`, `atau jika`, `lainnya`. Variabel yang dibuat di dalam blok hanya berlaku di blok itu.
 - Perbandingan `== != < > <= >=`, logika `dan atau bukan`, nilai `benar salah`.
 - Perulangan: `ulangi i dari 1 sampai 5:` (angka terakhir ikut) dan `selama syarat:`.
+- Fungsi: `fungsi tambah(a: angka, b: angka) -> angka:` dengan `hasil`. Tanpa `->` berarti tidak mengembalikan nilai.
 - Tipe: `angka`, `desimal`, `teks`, `logika`, `daftar`.
 - Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `tunda` `pakai`
 - Bawaan memori: `alokasikan`, `bebaskan`.

@@ -78,16 +78,36 @@ static int nsk_banding(double a, double b) {
     if (a == b || fabs(a - b) <= skala * 1e-12) return 0;
     return a < b ? -1 : 1;
 }
-
-int main(void) {
 `
+
+var tipeC = map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int"}
 
 // Hasilkan mengubah Program yang sudah diperiksa menjadi kode C.
 func Hasilkan(p *parser.Program) string {
 	var b strings.Builder
 	b.WriteString(awal)
-	blok(&b, p.Perintah)
-	b.WriteString("    return 0;\n}\n")
+	utama := 0
+	kepala := make([]string, len(p.Fungsi))
+	for i, f := range p.Fungsi {
+		if f.Nama == "utama" {
+			utama = i
+		}
+		var param []string
+		for _, a := range f.Param {
+			param = append(param, fmt.Sprintf("%s nsk_v%d", tipeC[a.Tipe], a.Nomor))
+		}
+		if len(param) == 0 {
+			param = []string{"void"}
+		}
+		kepala[i] = fmt.Sprintf("static %s nsk_f%d(%s)", tipeC[f.Hasil], i, strings.Join(param, ", "))
+		b.WriteString(kepala[i] + ";\n")
+	}
+	for i, f := range p.Fungsi {
+		b.WriteString(kepala[i] + " {\n")
+		blok(&b, f.Isi)
+		b.WriteString("}\n")
+	}
+	fmt.Fprintf(&b, "int main(void) {\n    nsk_f%d();\n    return 0;\n}\n", utama)
 	return b.String()
 }
 
@@ -101,6 +121,10 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			b.WriteString("    } else {\n")
 			blok(b, c.Lain)
 			b.WriteString("    }\n")
+		case c.Jenis == "panggil":
+			fmt.Fprintf(b, "    %s;\n", ekspresi(e))
+		case c.Jenis == "hasil":
+			fmt.Fprintf(b, "    return %s;\n", ekspresi(e))
 		case c.Jenis == "selama":
 			fmt.Fprintf(b, "    while (%s) {\n", ekspresi(e))
 			blok(b, c.Maka)
@@ -116,7 +140,7 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 		case c.Jenis == "isi":
 			jenis := ""
 			if c.Baru {
-				jenis = map[string]string{"angka": "int64_t ", "desimal": "double ", "teks": "const char *", "logika": "int "}[e.Tipe]
+				jenis = tipeC[e.Tipe] + " "
 			}
 			fmt.Fprintf(b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, ekspresi(e))
 		case e.Tipe == "angka":
@@ -131,6 +155,8 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 	}
 }
 
+// ekspresi menulis kode C. C tidak menjamin urutan hitung, jadi bila ada
+// pemanggilan fungsi, nilainya disimpan dulu satu per satu dari kiri.
 func ekspresi(e *parser.Ekspresi) string {
 	switch e.Op {
 	case "var":
@@ -156,7 +182,33 @@ func ekspresi(e *parser.Ekspresi) string {
 	case "bukan":
 		return "(!" + ekspresi(e.Kiri) + ")"
 	}
+	if e.Op == "panggil" {
+		var simpan strings.Builder
+		var nama []string
+		for i, a := range e.Arg {
+			n := fmt.Sprintf("nsk_t%d_%p", i, a)
+			fmt.Fprintf(&simpan, "%s %s = %s; ", tipeC[a.Tipe], n, ekspresi(a))
+			nama = append(nama, n)
+		}
+		panggil := fmt.Sprintf("nsk_f%d(%s)", e.Nomor, strings.Join(nama, ", "))
+		if len(nama) == 0 {
+			return panggil
+		}
+		return "({ " + simpan.String() + panggil + "; })"
+	}
 	a, b := ekspresi(e.Kiri), ekspresi(e.Kanan)
+	if e.Op != "dan" && e.Op != "atau" && (adaPanggil(e.Kiri) || adaPanggil(e.Kanan)) {
+		x, y := fmt.Sprintf("nsk_x%p", e), fmt.Sprintf("nsk_y%p", e)
+		return fmt.Sprintf("({ %s %s = %s; %s %s = %s; %s; })", tipeC[e.Kiri.Tipe], x, a, tipeC[e.Kanan.Tipe], y, b, operasi(e, x, y))
+	}
+	return operasi(e, a, b)
+}
+
+func adaPanggil(e *parser.Ekspresi) bool {
+	return e != nil && (e.Op == "panggil" || adaPanggil(e.Kiri) || adaPanggil(e.Kanan))
+}
+
+func operasi(e *parser.Ekspresi, a, b string) string {
 	switch e.Op {
 	case "/":
 		return fmt.Sprintf("nsk_bagi((double)%s, (double)%s, %d)", a, b, e.Baris)

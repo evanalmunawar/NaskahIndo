@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Fungsi dengan parameter, `hasil`, dan rekursi.
 - Perulangan `ulangi` dan `selama`.
 - Percabangan `jika`, perbandingan, dan logika.
 - Variabel.

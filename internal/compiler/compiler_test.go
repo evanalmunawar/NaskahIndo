@@ -133,3 +133,45 @@ func TestUlang(t *testing.T) {
 		}
 	}
 }
+
+func TestFungsi(t *testing.T) {
+	sumber := `fungsi utama():
+    sapa("Budi")
+    tampilkan tambah(1, 5)
+    tampilkan tambah(1,5, 2)
+    tampilkan faktorial(5)
+    tampilkan cetak(1) + cetak(2)
+
+fungsi sapa(nama: teks):
+    tampilkan nama
+
+fungsi tambah(a: desimal, b: desimal) -> desimal:
+    hasil a + b
+
+fungsi faktorial(n: angka) -> angka:
+    jika n <= 1:
+        hasil 1
+    lainnya:
+        hasil n * faktorial(n - 1)
+
+fungsi cetak(n: angka) -> angka:
+    tampilkan n
+    hasil n
+`
+	program := filepath.Join(t.TempDir(), "fungsi.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	keluaran, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(keluaran) != "Budi\n6\n3,5\n120\n1\n2\n3\n" {
+		t.Fatalf("dapat %q", keluaran)
+	}
+	for _, isi := range []string{"tampilkan x()", "a = utama()", "hasil 1", "utama(1)", "tampilkan 1\nfungsi f() -> angka:\n    tampilkan 1"} {
+		if _, err := KeC("fungsi utama():\n    " + isi + "\n"); err == nil {
+			t.Errorf("harusnya ditolak: %s", isi)
+		}
+	}
+}

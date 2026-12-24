@@ -16,12 +16,78 @@ type variabel struct {
 type pemeriksa struct {
 	nama   map[string]variabel
 	jumlah int // banyak variabel di seluruh program
+	fungsi map[string]int
+	daftar []*parser.Fungsi
+	kini   *parser.Fungsi // fungsi yang sedang diperiksa
 }
 
-// Periksa menentukan tipe setiap ekspresi dan variabel.
+// Periksa menentukan tipe setiap ekspresi, variabel, dan fungsi.
 func Periksa(p *parser.Program) error {
-	v := &pemeriksa{nama: map[string]variabel{}}
-	return v.blok(p.Perintah)
+	v := &pemeriksa{fungsi: map[string]int{}, daftar: p.Fungsi}
+	for i, f := range p.Fungsi {
+		if _, ada := v.fungsi[f.Nama]; ada {
+			return fmt.Errorf("baris %d: fungsi %q sudah ada", f.Baris, f.Nama)
+		}
+		v.fungsi[f.Nama] = i
+	}
+	i, ada := v.fungsi["utama"]
+	if !ada || len(p.Fungsi[i].Param) > 0 || p.Fungsi[i].Hasil != "" {
+		return fmt.Errorf("program harus punya 'fungsi utama():' tanpa parameter dan hasil")
+	}
+	for _, f := range p.Fungsi {
+		v.kini, v.nama = f, map[string]variabel{}
+		for _, a := range f.Param {
+			if _, ada := v.nama[a.Nama]; ada {
+				return fmt.Errorf("baris %d: parameter %q ditulis dua kali", f.Baris, a.Nama)
+			}
+			a.Nomor = v.jumlah
+			v.jumlah++
+			v.nama[a.Nama] = variabel{a.Nomor, a.Tipe}
+		}
+		if err := v.blok(f.Isi); err != nil {
+			return err
+		}
+		if f.Hasil != "" && !pastiHasil(f.Isi) {
+			return fmt.Errorf("baris %d: fungsi %q tidak selalu mengembalikan 'hasil'", f.Baris, f.Nama)
+		}
+	}
+	return nil
+}
+
+// pastiHasil benar bila semua jalur di blok berakhir dengan 'hasil'.
+func pastiHasil(daftar []*parser.Perintah) bool {
+	for _, c := range daftar {
+		if c.Jenis == "hasil" || c.Jenis == "jika" && pastiHasil(c.Maka) && pastiHasil(c.Lain) {
+			return true
+		}
+	}
+	return false
+}
+
+func muat(wadah, isi string) bool {
+	return wadah == isi || wadah == "desimal" && isi == "angka"
+}
+
+// panggil memeriksa nama fungsi dan nilai yang dikirim.
+func (v *pemeriksa) panggil(e *parser.Ekspresi) error {
+	i, ada := v.fungsi[e.Isi]
+	if !ada {
+		return fmt.Errorf("baris %d: fungsi %q belum dibuat", e.Baris, e.Isi)
+	}
+	f := v.daftar[i]
+	if len(e.Arg) != len(f.Param) {
+		return fmt.Errorf("baris %d: fungsi %q butuh %d nilai, diberi %d", e.Baris, f.Nama, len(f.Param), len(e.Arg))
+	}
+	for n, a := range e.Arg {
+		if err := v.periksa(a); err != nil {
+			return err
+		}
+		if p := f.Param[n]; !muat(p.Tipe, a.Tipe) {
+			return fmt.Errorf("baris %d: parameter %q bertipe %s, diberi %s", e.Baris, p.Nama, p.Tipe, a.Tipe)
+		}
+	}
+	e.Nomor, e.Tipe = i, f.Hasil
+	return nil
 }
 
 // blok memeriksa perintah. Variabel yang dibuat di dalamnya hilang saat blok selesai.
@@ -30,10 +96,23 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 	defer func() { v.nama = luar }()
 
 	for _, c := range daftar {
+		if c.Jenis == "panggil" {
+			if err := v.panggil(c.Nilai); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := v.periksa(c.Nilai); err != nil {
 			return err
 		}
 		switch c.Jenis {
+		case "hasil":
+			if v.kini.Hasil == "" {
+				return fmt.Errorf("baris %d: fungsi %q tidak punya tipe hasil (tambahkan '-> tipe')", c.Nilai.Baris, v.kini.Nama)
+			}
+			if !muat(v.kini.Hasil, c.Nilai.Tipe) {
+				return fmt.Errorf("baris %d: hasil harus %s, bukan %s", c.Nilai.Baris, v.kini.Hasil, c.Nilai.Tipe)
+			}
 		case "jika":
 			if c.Nilai.Tipe != "logika" {
 				return fmt.Errorf("baris %d: syarat 'jika' harus benar/salah", c.Nilai.Baris)
@@ -88,6 +167,13 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 	salah := func(pesan string) error { return fmt.Errorf("baris %d: %s", e.Baris, pesan) }
 	switch e.Op {
+	case "panggil":
+		if err := v.panggil(e); err != nil {
+			return err
+		}
+		if e.Tipe == "" {
+			return salah(fmt.Sprintf("fungsi %q tidak mengembalikan nilai", e.Isi))
+		}
 	case "var":
 		x, ada := v.nama[e.Isi]
 		if !ada {
@@ -134,6 +220,13 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		keduanyaBilangan := bilangan(a) && bilangan(b)
 		var cocok bool
 		switch e.Op {
+		case "panggil":
+			if err := v.panggil(e); err != nil {
+				return err
+			}
+			if e.Tipe == "" {
+				return salah(fmt.Sprintf("fungsi %q tidak mengembalikan nilai", e.Isi))
+			}
 		case "dan", "atau":
 			cocok = a == "logika" && b == "logika"
 		case "==", "!=":
@@ -145,6 +238,13 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 			return salah(fmt.Sprintf("operasi %q tidak bisa dipakai pada %s dan %s", e.Op, a, b))
 		}
 		switch e.Op {
+		case "panggil":
+			if err := v.panggil(e); err != nil {
+				return err
+			}
+			if e.Tipe == "" {
+				return salah(fmt.Sprintf("fungsi %q tidak mengembalikan nilai", e.Isi))
+			}
 		case "dan", "atau", "==", "!=", "<", ">", "<=", ">=":
 			e.Tipe = "logika"
 			return nil
