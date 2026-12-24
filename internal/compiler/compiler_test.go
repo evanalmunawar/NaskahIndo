@@ -201,3 +201,47 @@ func TestMasukan(t *testing.T) {
 		t.Fatalf("dapat %q", keluaran)
 	}
 }
+
+func TestDaftar(t *testing.T) {
+	sumber := `fungsi utama():
+    d = [3, 1, 2]
+    tambahkan(d, 1.000)
+    d[0] = d[0] * 10
+    tampilkan d
+    tampilkan panjang(d)
+    tampilkan jumlah(d)
+    nama = daftar(teks)
+    tambahkan(nama, "Budi")
+    tampilkan nama
+    tampilkan [1, 2,5]
+
+fungsi jumlah(d: daftar angka) -> angka:
+    t = 0
+    ulangi i dari 0 sampai panjang(d) - 1:
+        t = t + d[i]
+    hasil t
+`
+	program := filepath.Join(t.TempDir(), "daftar.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	keluaran, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mau := "[30, 1, 2, 1.000]\n4\n1.033\n[\"Budi\"]\n[1, 2,5]\n"
+	if string(keluaran) != mau {
+		t.Fatalf("dapat %q", keluaran)
+	}
+	for _, isi := range []string{"d = []", "d = [1, \"a\"]", "d = [1]\n    d[0] = 2,5", "d = [1]\n    tampilkan d == d", "tampilkan panjang(1)"} {
+		if _, err := KeC("fungsi utama():\n    " + isi + "\n"); err == nil {
+			t.Errorf("harusnya ditolak: %s", isi)
+		}
+	}
+	if err := Bangun("fungsi utama():\n    d = [1]\n    tampilkan d[1]\n", program); err != nil {
+		t.Fatal(err)
+	}
+	if exec.Command(program).Run() == nil {
+		t.Error("nomor di luar daftar harusnya gagal")
+	}
+}

@@ -43,7 +43,6 @@ static void nsk_tulis_angka(int64_t x) {
     const char *d = s;
     if (*d == '-') putchar(*d++);
     nsk_ribuan(d, (int)strlen(d));
-    putchar('\n');
 }
 /* Maksimal 5 angka di belakang koma, angka ke-6 >= 5 dibulatkan ke atas. */
 static void nsk_tulis_desimal(double x, int baris) {
@@ -71,7 +70,6 @@ static void nsk_tulis_desimal(double x, int baris) {
     if (x < 0 && strspn(b, "0") < (size_t)n) putchar('-');
     nsk_ribuan(b + awal, bulat - awal);
     if (akhir > bulat) printf(",%.*s", akhir - bulat, b + bulat);
-    putchar('\n');
 }
 
 /* Bandingkan desimal dengan toleransi, agar 0,1 + 0,2 == 0,3. */
@@ -82,12 +80,11 @@ static int nsk_banding(double a, double b) {
 }
 `
 
-var tipeC = map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int"}
-
 // Hasilkan mengubah Program yang sudah diperiksa menjadi kode C.
 func Hasilkan(p *parser.Program) string {
 	var b strings.Builder
 	b.WriteString(awal)
+	b.WriteString(daftarC)
 	b.WriteString(bawaan)
 	utama := 0
 	kepala := make([]string, len(p.Fungsi))
@@ -97,12 +94,12 @@ func Hasilkan(p *parser.Program) string {
 		}
 		var param []string
 		for _, a := range f.Param {
-			param = append(param, fmt.Sprintf("%s nsk_v%d", tipeC[a.Tipe], a.Nomor))
+			param = append(param, fmt.Sprintf("%s nsk_v%d", tipeC(a.Tipe), a.Nomor))
 		}
 		if len(param) == 0 {
 			param = []string{"void"}
 		}
-		kepala[i] = fmt.Sprintf("static %s nsk_f%d(%s)", tipeC[f.Hasil], i, strings.Join(param, ", "))
+		kepala[i] = fmt.Sprintf("static %s nsk_f%d(%s)", tipeC(f.Hasil), i, strings.Join(param, ", "))
 		b.WriteString(kepala[i] + ";\n")
 	}
 	for i, f := range p.Fungsi {
@@ -143,13 +140,19 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 		case c.Jenis == "isi":
 			jenis := ""
 			if c.Baru {
-				jenis = tipeC[e.Tipe] + " "
+				jenis = tipeC(e.Tipe) + " "
 			}
 			fmt.Fprintf(b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, ekspresi(e))
+		case c.Jenis == "isi_indeks":
+			t := c.Target
+			fmt.Fprintf(b, "    { %s nsk_n = %s; NskDaftar *nsk_d = %s; int64_t nsk_i = %s; nsk_ambil(nsk_d, nsk_i, %d)->%s = nsk_n; }\n",
+				tipeC(t.Tipe), ekspresi(e), ekspresi(t.Kiri), ekspresi(t.Kanan), t.Baris, kolom[t.Tipe])
+		case strings.HasPrefix(e.Tipe, "daftar "):
+			fmt.Fprintf(b, "    nsk_tulis_daftar(%s, '%s', %d); putchar(10);\n", ekspresi(e), kolom[unsur(e.Tipe)], e.Baris)
 		case e.Tipe == "angka":
-			fmt.Fprintf(b, "    nsk_tulis_angka(%s);\n", ekspresi(e))
+			fmt.Fprintf(b, "    nsk_tulis_angka(%s); putchar(10);\n", ekspresi(e))
 		case e.Tipe == "desimal":
-			fmt.Fprintf(b, "    nsk_tulis_desimal(%s, %d);\n", ekspresi(e), e.Baris)
+			fmt.Fprintf(b, "    nsk_tulis_desimal(%s, %d); putchar(10);\n", ekspresi(e), e.Baris)
 		case e.Tipe == "logika":
 			fmt.Fprintf(b, "    puts(%s ? \"benar\" : \"salah\");\n", ekspresi(e))
 		default:
@@ -162,6 +165,10 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 // pemanggilan fungsi, nilainya disimpan dulu satu per satu dari kiri.
 func ekspresi(e *parser.Ekspresi) string {
 	switch e.Op {
+	case "daftar":
+		return literal(e)
+	case "kosong":
+		return "nsk_baru()"
 	case "var":
 		return fmt.Sprintf("nsk_v%d", e.Nomor)
 	case "angka":
@@ -190,12 +197,15 @@ func ekspresi(e *parser.Ekspresi) string {
 		var nama []string
 		for i, a := range e.Arg {
 			n := fmt.Sprintf("nsk_t%d_%p", i, a)
-			fmt.Fprintf(&simpan, "%s %s = %s; ", tipeC[a.Tipe], n, ekspresi(a))
+			fmt.Fprintf(&simpan, "%s %s = %s; ", tipeC(a.Tipe), n, ekspresi(a))
 			nama = append(nama, n)
 		}
 		fungsi := fmt.Sprintf("nsk_f%d", e.Nomor)
 		if e.Nomor < 0 {
 			fungsi = "nsk_" + e.Isi // fungsi bawaan
+		}
+		if e.Isi == "tambahkan" {
+			fungsi += "_" + kolom[unsur(e.Arg[0].Tipe)]
 		}
 		panggil := fungsi + "(" + strings.Join(nama, ", ") + ")"
 		if len(nama) == 0 {
@@ -206,7 +216,7 @@ func ekspresi(e *parser.Ekspresi) string {
 	a, b := ekspresi(e.Kiri), ekspresi(e.Kanan)
 	if e.Op != "dan" && e.Op != "atau" && (adaPanggil(e.Kiri) || adaPanggil(e.Kanan)) {
 		x, y := fmt.Sprintf("nsk_x%p", e), fmt.Sprintf("nsk_y%p", e)
-		return fmt.Sprintf("({ %s %s = %s; %s %s = %s; %s; })", tipeC[e.Kiri.Tipe], x, a, tipeC[e.Kanan.Tipe], y, b, operasi(e, x, y))
+		return fmt.Sprintf("({ %s %s = %s; %s %s = %s; %s; })", tipeC(e.Kiri.Tipe), x, a, tipeC(e.Kanan.Tipe), y, b, operasi(e, x, y))
 	}
 	return operasi(e, a, b)
 }
@@ -217,6 +227,8 @@ func adaPanggil(e *parser.Ekspresi) bool {
 
 func operasi(e *parser.Ekspresi, a, b string) string {
 	switch e.Op {
+	case "indeks":
+		return fmt.Sprintf("nsk_ambil(%s, %s, %d)->%s", a, b, e.Baris, kolom[e.Tipe])
 	case "/":
 		return fmt.Sprintf("nsk_bagi((double)%s, (double)%s, %d)", a, b, e.Baris)
 	case "%":

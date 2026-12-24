@@ -9,6 +9,7 @@
 - Perulangan: `ulangi i dari 1 sampai 5:` (angka terakhir ikut) dan `selama syarat:`.
 - Fungsi: `fungsi tambah(a: angka, b: angka) -> angka:` dengan `hasil`. Tanpa `->` berarti tidak mengembalikan nilai.
 - Fungsi bawaan: `tanya_teks`, `tanya_angka`, `tanya_desimal`, `acak(dari, sampai)`.
+- Daftar: `[1, 2, 3]`, kosong `daftar(angka)`, ambil `d[0]` (mulai dari 0), `tambahkan(d, x)`, `panjang(d)`. Tipe parameter: `daftar angka`.
 - Tipe: `angka`, `desimal`, `teks`, `logika`, `daftar`.
 - Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `tunda` `pakai`
 - Bawaan memori: `alokasikan`, `bebaskan`.

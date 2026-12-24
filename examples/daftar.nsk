@@ -1,0 +1,9 @@
+fungsi utama():
+    nilai = [80, 95, 70]
+    tambahkan(nilai, 85)
+    total = 0
+    ulangi i dari 0 sampai panjang(nilai) - 1:
+        total = total + nilai[i]
+    tampilkan nilai
+    tampilkan "Rata-rata:"
+    tampilkan total / panjang(nilai)

@@ -1,0 +1,76 @@
+package codegen
+
+import (
+	"fmt"
+	"strings"
+
+	"naskahindo/internal/parser"
+)
+
+// daftarC berisi kode C untuk tipe daftar.
+const daftarC = `
+typedef union { int64_t a; double d; const char *t; int l; } NskNilai;
+typedef struct { NskNilai *isi; int64_t n, muat; } NskDaftar;
+
+static NskDaftar *nsk_baru(void) {
+    NskDaftar *d = calloc(1, sizeof *d);
+    if (!d) exit(1);
+    return d;
+}
+static void nsk_sisip(NskDaftar *d, NskNilai x) {
+    if (d->n == d->muat) {
+        d->muat = d->muat ? d->muat * 2 : 8;
+        d->isi = realloc(d->isi, (size_t)d->muat * sizeof *d->isi);
+        if (!d->isi) { fputs("memori habis\n", stderr); exit(1); }
+    }
+    d->isi[d->n++] = x;
+}
+static void nsk_tambahkan_a(NskDaftar *d, int64_t x) { nsk_sisip(d, (NskNilai){.a = x}); }
+static void nsk_tambahkan_d(NskDaftar *d, double x) { nsk_sisip(d, (NskNilai){.d = x}); }
+static void nsk_tambahkan_t(NskDaftar *d, const char *x) { nsk_sisip(d, (NskNilai){.t = x}); }
+static void nsk_tambahkan_l(NskDaftar *d, int x) { nsk_sisip(d, (NskNilai){.l = x}); }
+static int64_t nsk_panjang(NskDaftar *d) { return d->n; }
+static NskNilai *nsk_ambil(NskDaftar *d, int64_t i, int baris) {
+    if (i < 0 || i >= d->n) {
+        fprintf(stderr, "baris %d: nomor %" PRId64 " di luar daftar (panjang %" PRId64 ")\n", baris, i, d->n);
+        exit(1);
+    }
+    return &d->isi[i];
+}
+static void nsk_tulis_daftar(NskDaftar *d, char jenis, int baris) {
+    putchar('[');
+    for (int64_t i = 0; i < d->n; i++) {
+        if (i) fputs(", ", stdout);
+        NskNilai x = d->isi[i];
+        if (jenis == 'a') nsk_tulis_angka(x.a);
+        else if (jenis == 'd') nsk_tulis_desimal(x.d, baris);
+        else if (jenis == 't') printf("\"%s\"", x.t);
+        else fputs(x.l ? "benar" : "salah", stdout);
+    }
+    putchar(']');
+}
+`
+
+var kolom = map[string]string{"angka": "a", "desimal": "d", "teks": "t", "logika": "l"}
+
+// unsur memberi tipe isi dari "daftar X".
+func unsur(tipe string) string { return strings.TrimPrefix(tipe, "daftar ") }
+
+func tipeC(tipe string) string {
+	if strings.HasPrefix(tipe, "daftar ") {
+		return "NskDaftar *"
+	}
+	return map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int"}[tipe]
+}
+
+// literal membuat daftar baru dan mengisinya berurutan.
+func literal(e *parser.Ekspresi) string {
+	n := fmt.Sprintf("nsk_l%p", e)
+	var b strings.Builder
+	fmt.Fprintf(&b, "({ NskDaftar *%s = nsk_baru(); ", n)
+	for _, a := range e.Arg {
+		fmt.Fprintf(&b, "nsk_tambahkan_%s(%s, %s); ", kolom[unsur(e.Tipe)], n, ekspresi(a))
+	}
+	b.WriteString(n + "; })")
+	return b.String()
+}

@@ -73,6 +73,9 @@ func muat(wadah, isi string) bool {
 
 // panggil memeriksa nama fungsi dan nilai yang dikirim.
 func (v *pemeriksa) panggil(e *parser.Ekspresi) error {
+	if e.Isi == "panjang" || e.Isi == "tambahkan" {
+		return v.bawaanDaftar(e)
+	}
 	f, i := bawaan[e.Isi], -1
 	if f == nil {
 		n, ada := v.fungsi[e.Isi]
@@ -102,6 +105,18 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 	defer func() { v.nama = luar }()
 
 	for _, c := range daftar {
+		if c.Jenis == "isi_indeks" {
+			if err := v.periksa(c.Target); err != nil {
+				return err
+			}
+			if err := v.periksa(c.Nilai); err != nil {
+				return err
+			}
+			if !muat(c.Target.Tipe, c.Nilai.Tipe) {
+				return fmt.Errorf("baris %d: isi daftar harus %s, bukan %s", c.Nilai.Baris, c.Target.Tipe, c.Nilai.Tipe)
+			}
+			continue
+		}
 		if c.Jenis == "panggil" {
 			if err := v.panggil(c.Nilai); err != nil {
 				return err
@@ -173,6 +188,11 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 	salah := func(pesan string) error { return fmt.Errorf("baris %d: %s", e.Baris, pesan) }
 	switch e.Op {
+	case "daftar":
+		return v.literal(e)
+	case "indeks":
+		return v.indeks(e)
+	case "kosong":
 	case "panggil":
 		if err := v.panggil(e); err != nil {
 			return err
@@ -236,7 +256,7 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		case "dan", "atau":
 			cocok = a == "logika" && b == "logika"
 		case "==", "!=":
-			cocok = keduanyaBilangan || a == b
+			cocok = keduanyaBilangan || a == b && !adalahDaftar(a)
 		default:
 			cocok = keduanyaBilangan
 		}

@@ -20,7 +20,8 @@ type Ekspresi struct {
 
 // Perintah adalah "tampilkan nilai", "Nama = nilai", atau "jika".
 type Perintah struct {
-	Jenis  string // "tampilkan", "isi", "jika", "selama", "ulangi", "panggil", "hasil"
+	Target *Ekspresi // untuk "isi_indeks"
+	Jenis  string    // "tampilkan", "isi", "jika", "selama", "ulangi", "panggil", "hasil", "isi_indeks"
 	Nama   string
 	Nilai  *Ekspresi   // untuk "jika": syaratnya
 	Maka   []*Perintah // isi blok "jika", "selama", atau "ulangi"
@@ -129,6 +130,14 @@ func (p *parser) fungsi() (*Fungsi, error) {
 }
 
 func (p *parser) tipe() (string, error) {
+	if p.lihat().Isi == "daftar" {
+		p.maju()
+		switch p.lihat().Isi {
+		case "angka", "desimal", "teks", "logika":
+			return "daftar " + p.maju().Isi, nil
+		}
+		return "", p.salah("tulis 'daftar angka', 'daftar teks', dan seterusnya")
+	}
 	switch p.lihat().Isi {
 	case "angka", "desimal", "teks", "logika":
 		return p.maju().Isi, nil
@@ -187,6 +196,24 @@ func (p *parser) perintah() (*Perintah, error) {
 			return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah pemanggilan fungsi", t.Baris)
 		}
 		return &Perintah{Jenis: "panggil", Nilai: e}, nil
+	}
+	if t := p.lihat(); t.Jenis == lexer.Nama && p.token[p.pos+1].Isi == "[" {
+		target, err := p.tunggal()
+		if err != nil {
+			return nil, err
+		}
+		if !p.adalah("=") {
+			return nil, p.salah("diharapkan '='")
+		}
+		p.maju()
+		nilai, err := p.ekspresi()
+		if err != nil {
+			return nil, err
+		}
+		if p.maju().Jenis != lexer.BarisBaru {
+			return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah ekspresi", t.Baris)
+		}
+		return &Perintah{Jenis: "isi_indeks", Target: target, Nilai: nilai}, nil
 	}
 	c := &Perintah{}
 	switch t := p.maju(); {
@@ -339,7 +366,44 @@ func (p *parser) biner(lanjut func() (*Ekspresi, error), ops ...string) (*Ekspre
 	}
 }
 
+// tunggal membaca satu nilai beserta [nomor] di belakangnya.
 func (p *parser) tunggal() (*Ekspresi, error) {
+	e, err := p.atom()
+	for err == nil && p.adalah("[") {
+		t := p.maju()
+		var i *Ekspresi
+		if i, err = p.ekspresi(); err != nil {
+			break
+		}
+		if !p.adalah("]") {
+			return nil, p.salah("kurung siku belum ditutup")
+		}
+		p.maju()
+		e = &Ekspresi{Op: "indeks", Kiri: e, Kanan: i, Baris: t.Baris}
+	}
+	return e, err
+}
+
+// deret membaca nilai-nilai yang dipisah koma sampai tanda tutup.
+func (p *parser) deret(tutup string) ([]*Ekspresi, error) {
+	var hasil []*Ekspresi
+	for !p.adalah(tutup) {
+		e, err := p.ekspresi()
+		if err != nil {
+			return nil, err
+		}
+		hasil = append(hasil, e)
+		if p.adalah(",") {
+			p.maju()
+		} else if !p.adalah(tutup) {
+			return nil, p.salah("pisahkan nilai dengan koma lalu spasi, tutup dengan '" + tutup + "'")
+		}
+	}
+	p.maju()
+	return hasil, nil
+}
+
+func (p *parser) atom() (*Ekspresi, error) {
 	t := p.lihat()
 	switch {
 	case t.Jenis == lexer.Angka:
@@ -357,20 +421,22 @@ func (p *parser) tunggal() (*Ekspresi, error) {
 			return &Ekspresi{Op: "var", Isi: t.Isi, Baris: t.Baris}, nil
 		}
 		p.maju()
-		e := &Ekspresi{Op: "panggil", Isi: t.Isi, Baris: t.Baris}
-		for !p.adalah(")") {
-			a, err := p.ekspresi()
+		if t.Isi == "daftar" {
+			tipe, err := p.tipe()
 			if err != nil {
 				return nil, err
 			}
-			e.Arg = append(e.Arg, a)
-			if p.adalah(",") {
-				p.maju()
-			} else if !p.adalah(")") {
-				return nil, p.salah("pisahkan nilai dengan koma lalu spasi")
+			if !p.adalah(")") {
+				return nil, p.salah("kurung belum ditutup")
 			}
+			p.maju()
+			return &Ekspresi{Op: "kosong", Tipe: "daftar " + tipe, Baris: t.Baris}, nil
 		}
-		p.maju()
+		e := &Ekspresi{Op: "panggil", Isi: t.Isi, Baris: t.Baris}
+		var err error
+		if e.Arg, err = p.deret(")"); err != nil {
+			return nil, err
+		}
 		return e, nil
 	case t.Jenis == lexer.Teks:
 		p.maju()
@@ -378,6 +444,13 @@ func (p *parser) tunggal() (*Ekspresi, error) {
 	case p.adalah("benar"), p.adalah("salah"):
 		p.maju()
 		return &Ekspresi{Op: "logika", Isi: t.Isi, Baris: t.Baris}, nil
+	case p.adalah("["):
+		p.maju()
+		isi, err := p.deret("]")
+		if err != nil {
+			return nil, err
+		}
+		return &Ekspresi{Op: "daftar", Arg: isi, Baris: t.Baris}, nil
 	case p.adalah("-"):
 		p.maju()
 		e, err := p.tunggal()
