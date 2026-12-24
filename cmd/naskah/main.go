@@ -14,7 +14,7 @@ import (
 	"naskahindo/internal/lexer"
 )
 
-const versi = "0.0.11"
+const versi = "0.0.17"
 
 const pemakaian = "pemakaian: naskah versi | naskah token|bangun|jalan file.nsk"
 
@@ -46,13 +46,13 @@ func main() {
 		if filepath.Ext(berkas) != ".nsk" {
 			cek(errors.New("nama file harus berakhiran .nsk"))
 		}
-		cek(compiler.Bangun(string(sumber), nama))
+		cek(compiler.BangunBerkas(berkas, nama))
 		fmt.Println("jadi:", nama)
 	case "jalan":
 		folder, err := os.MkdirTemp("", "naskah")
 		cek(err)
 		program := filepath.Join(folder, nama)
-		err = compiler.Bangun(string(sumber), program)
+		err = compiler.BangunBerkas(berkas, program)
 		if err == nil {
 			c := exec.Command(program)
 			c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr

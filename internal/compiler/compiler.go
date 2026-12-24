@@ -6,41 +6,79 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"naskahindo/internal/checker"
 	"naskahindo/internal/codegen"
-	"naskahindo/internal/lexer"
 	"naskahindo/internal/parser"
 )
 
-// KeC menerjemahkan kode NaskahIndo menjadi kode C.
+// KeC menerjemahkan kode NaskahIndo (tanpa modul) menjadi kode C.
 func KeC(sumber string) (string, error) {
-	token, err := lexer.Pindai(sumber)
+	program, err := urai(sumber)
 	if err != nil {
 		return "", err
 	}
-	program, err := parser.Urai(token)
-	if err != nil {
-		return "", err
+	if len(program.Pakai) > 0 {
+		return "", errors.New("'pakai' hanya bisa dikompilasi dari file")
 	}
+	return selesaikan(program)
+}
+
+func selesaikan(program *parser.Program) (string, error) {
 	if err := checker.Periksa(program); err != nil {
 		return "", err
 	}
 	return codegen.Hasilkan(program), nil
 }
 
-// Bangun membuat executable di lokasi keluaran.
+// Bangun membuat executable dari kode sumber tanpa modul.
 func Bangun(sumber, keluaran string) error {
 	kode, err := KeC(sumber)
 	if err != nil {
 		return err
 	}
+	return kompilasiC(kode, keluaran)
+}
+
+// BangunBerkas membuat executable dari file beserta modulnya.
+func BangunBerkas(berkas, keluaran string) error {
+	sumber, err := os.ReadFile(berkas)
+	if err != nil {
+		return err
+	}
+	program, err := urai(string(sumber))
+	if err != nil {
+		return err
+	}
+	if err := gabungModul(program, filepath.Dir(berkas), filepath.Base(berkas)); err != nil {
+		return err
+	}
+	kode, err := selesaikan(program)
+	if err != nil {
+		return err
+	}
+	return kompilasiC(kode, keluaran)
+}
+
+func kompilasiC(kode, keluaran string) error {
 	cc, err := cariCC()
 	if err != nil {
 		return err
 	}
-	c := exec.Command(cc, "-std=gnu11", "-O2", "-fwrapv", "-o", keluaran, "-x", "c", "-", "-lm")
+	argumen := []string{"-std=gnu11", "-O2", "-fwrapv", "-o", keluaran}
+	var pustaka []string
+	if strings.HasPrefix(kode, codegen.TandaGrafis) {
+		hasil, err := exec.Command("sdl2-config", "--cflags", "--libs").Output()
+		if err != nil {
+			return errors.New("SDL2 belum terpasang, jalankan: sudo apt install libsdl2-dev")
+		}
+		pustaka = strings.Fields(string(hasil))
+	}
+	argumen = append(argumen, "-x", "c", "-", "-x", "none")
+	argumen = append(argumen, pustaka...)
+	c := exec.Command(cc, append(argumen, "-lm")...)
 	c.Stdin = strings.NewReader(kode)
 	c.Stderr = os.Stderr
 	if err := c.Run(); err != nil {

@@ -11,6 +11,14 @@
 - Fungsi bawaan: `tanya_teks`, `tanya_angka`, `tanya_desimal`, `acak(dari, sampai)`.
 - Daftar: `[1, 2, 3]`, kosong `daftar(angka)`, ambil `d[0]` (mulai dari 0), `tambahkan(d, x)`, `panjang(d)`. Tipe parameter: `daftar angka`.
 - Struktur: `struktur Pemain:` berisi `nama: tipe`. Buat dengan `Pemain("Budi", 80)`, akses dengan `p.nama`.
+- Memori: `bebaskan(x)` untuk daftar dan struktur. `tunda bebaskan(x)` menjalankannya saat blok selesai. Isi di dalamnya tidak ikut dibebaskan.
+- Tanggal: `tanggal(hari, bulan, tahun)`, `sekarang()`, `selisih_hari(a, b)`, `format(t, "HH/BB/TTTT")`. Dalam pola, huruf `H`, `B`, `T` selalu dianggap kode. `rupiah(x)` menghasilkan teks.
+- Teks: gabung dengan `+`, ubah nilai lain dengan `teks(x)`, hitung huruf dengan `panjang(s)`.
+- Mata uang: `uang(x, "USD")`; kode: IDR, USD, EUR, GBP, JPY, SGD, MYR. Tidak mengonversi kurs.
+- File: `tulis_file` (menimpa), `tambah_file`, `baca_file`, `baca_baris`, `ada_file`. Ubah teks jadi angka dengan `angka(s)` dan `desimal(s)`.
+- Di dalam teks: `\\n` baris baru, `\\t` tab, `\\"` kutip.
+- Modul: `pakai nama` memuat `nama.nsk` dari folder file utama. Semua fungsi dan struktur berbagi satu ruang nama.
+- Grafis (butuh SDL2): `jendela(judul, lebar, tinggi)`, `berjalan()`, `tombol(nama)`, `bersihkan(warna)`, `kotak(x, y, lebar, tinggi, warna)`, `judul(teks)`, `perbarui()`. Warna: hitam, putih, merah, hijau, biru, kuning.
 - Tipe: `angka`, `desimal`, `teks`, `logika`, `daftar`.
 - Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `tunda` `pakai`
 - Bawaan memori: `alokasikan`, `bebaskan`.

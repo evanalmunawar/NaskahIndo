@@ -1,6 +1,12 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Grafis 2D dengan SDL2.
+- Modul dengan `pakai`.
+- Baca-tulis file, `angka`, `desimal`, dan karakter khusus dalam teks.
+- Gabung teks, `teks(x)`, dan `uang`.
+- Tipe `tanggal`, `format`, dan `rupiah`.
+- `bebaskan` dan `tunda`.
 - Struktur dan daftar berisi struktur.
 - Daftar.
 - Input keyboard dan angka acak.

@@ -15,6 +15,7 @@ type variabel struct {
 }
 
 type pemeriksa struct {
+	program  *parser.Program
 	struktur map[string]*parser.Struktur
 	nama     map[string]variabel
 	jumlah   int // banyak variabel di seluruh program
@@ -25,7 +26,7 @@ type pemeriksa struct {
 
 // Periksa menentukan tipe setiap ekspresi, variabel, dan fungsi.
 func Periksa(p *parser.Program) error {
-	v := &pemeriksa{fungsi: map[string]int{}, daftar: p.Fungsi}
+	v := &pemeriksa{program: p, fungsi: map[string]int{}, daftar: p.Fungsi}
 	if err := v.daftarStruktur(p); err != nil {
 		return err
 	}
@@ -62,6 +63,9 @@ func Periksa(p *parser.Program) error {
 			v.nama[a.Nama] = variabel{a.Nomor, a.Tipe}
 		}
 		if err := v.blok(f.Isi); err != nil {
+			if f.Berkas != "" {
+				return fmt.Errorf("%s: %w", f.Berkas, err)
+			}
 			return err
 		}
 		if f.Hasil != "" && !pastiHasil(f.Isi) {
@@ -87,11 +91,20 @@ func muat(wadah, isi string) bool {
 
 // panggil memeriksa nama fungsi dan nilai yang dikirim.
 func (v *pemeriksa) panggil(e *parser.Ekspresi) error {
+	if e.Isi == "bebaskan" {
+		return fmt.Errorf("baris %d: 'bebaskan' tidak menghasilkan nilai", e.Baris)
+	}
 	if s := v.struktur[e.Isi]; s != nil {
 		return v.buatStruktur(e, s)
 	}
+	if e.Isi == "teks" {
+		return v.jadiTeks(e)
+	}
 	if e.Isi == "panjang" || e.Isi == "tambahkan" {
 		return v.bawaanDaftar(e)
+	}
+	if grafis[e.Isi] {
+		v.program.Grafis = true
 	}
 	f, i := bawaan[e.Isi], -1
 	if f == nil {
@@ -131,6 +144,12 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 			}
 			if !muat(c.Target.Tipe, c.Nilai.Tipe) {
 				return fmt.Errorf("baris %d: isinya harus %s, bukan %s", c.Nilai.Baris, c.Target.Tipe, c.Nilai.Tipe)
+			}
+			continue
+		}
+		if c.Jenis == "panggil" && c.Nilai.Isi == "bebaskan" {
+			if err := v.bebaskan(c.Nilai); err != nil {
+				return err
 			}
 			continue
 		}
@@ -266,6 +285,10 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		}
 		a, b := e.Kiri.Tipe, e.Kanan.Tipe
 		bilangan := func(t string) bool { return t == "angka" || t == "desimal" }
+		if e.Op == "+" && a == "teks" && b == "teks" {
+			e.Tipe = "teks"
+			return nil
+		}
 		keduanyaBilangan := bilangan(a) && bilangan(b)
 		var cocok bool
 		switch e.Op {
@@ -280,6 +303,8 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 			cocok = a == "logika" && b == "logika"
 		case "==", "!=":
 			cocok = keduanyaBilangan || a == b && dasar(a)
+		case "<", ">", "<=", ">=":
+			cocok = keduanyaBilangan || a == "tanggal" && b == "tanggal"
 		default:
 			cocok = keduanyaBilangan
 		}
@@ -309,5 +334,20 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 			e.Tipe = "desimal" // pembagian selalu memberi nilai asli
 		}
 	}
+	return nil
+}
+
+// jadiTeks memeriksa teks(x).
+func (v *pemeriksa) jadiTeks(e *parser.Ekspresi) error {
+	if len(e.Arg) != 1 {
+		return fmt.Errorf("baris %d: 'teks' butuh 1 nilai", e.Baris)
+	}
+	if err := v.periksa(e.Arg[0]); err != nil {
+		return err
+	}
+	if !dasar(e.Arg[0].Tipe) {
+		return fmt.Errorf("baris %d: %s tidak bisa diubah jadi teks", e.Baris, e.Arg[0].Tipe)
+	}
+	e.Nomor, e.Tipe = -1, "teks"
 	return nil
 }

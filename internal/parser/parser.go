@@ -20,6 +20,7 @@ type Ekspresi struct {
 
 // Perintah adalah "tampilkan nilai", "Nama = nilai", atau "jika".
 type Perintah struct {
+	Tunda  bool      // dijalankan saat blok selesai
 	Target *Ekspresi // untuk "isi_bagian"
 	Jenis  string    // "tampilkan", "isi", "jika", "selama", "ulangi", "panggil", "hasil", "isi_bagian"
 	Nama   string
@@ -39,11 +40,12 @@ type Param struct {
 
 // Fungsi adalah satu definisi fungsi.
 type Fungsi struct {
-	Nama  string
-	Param []*Param
-	Hasil string // kosong bila tidak mengembalikan nilai
-	Isi   []*Perintah
-	Baris int
+	Berkas string // nama file modul, kosong untuk file utama
+	Nama   string
+	Param  []*Param
+	Hasil  string // kosong bila tidak mengembalikan nilai
+	Isi    []*Perintah
+	Baris  int
 }
 
 // Struktur adalah definisi data bentukan.
@@ -55,6 +57,8 @@ type Struktur struct {
 
 // Program adalah daftar semua fungsi.
 type Program struct {
+	Grafis   bool     // memakai fungsi grafis, diisi oleh checker
+	Pakai    []string // nama modul
 	Struktur []*Struktur
 	Fungsi   []*Fungsi
 }
@@ -88,6 +92,15 @@ func Urai(token []lexer.Token) (*Program, error) {
 	p := &parser{token: token}
 	prog := &Program{}
 	for p.lihat().Jenis != lexer.Akhir {
+		if p.adalah("pakai") {
+			p.maju()
+			nama := p.maju()
+			if nama.Jenis != lexer.Nama || p.maju().Jenis != lexer.BarisBaru {
+				return nil, fmt.Errorf("baris %d: bentuknya 'pakai namamodul'", nama.Baris)
+			}
+			prog.Pakai = append(prog.Pakai, nama.Isi)
+			continue
+		}
 		if p.adalah("struktur") {
 			s, err := p.struktur()
 			if err != nil {
@@ -209,6 +222,18 @@ func (p *parser) blok() ([]*Perintah, error) {
 }
 
 func (p *parser) perintah() (*Perintah, error) {
+	if p.adalah("tunda") {
+		t := p.maju()
+		c, err := p.perintah()
+		if err != nil {
+			return nil, err
+		}
+		if c.Jenis != "panggil" || c.Nilai.Isi != "bebaskan" || c.Tunda {
+			return nil, fmt.Errorf("baris %d: untuk sekarang hanya 'tunda bebaskan(x)'", t.Baris)
+		}
+		c.Tunda = true
+		return c, nil
+	}
 	if p.adalah("jika") {
 		p.maju()
 		return p.jika()

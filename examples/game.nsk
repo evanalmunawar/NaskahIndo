@@ -1,0 +1,31 @@
+# Kejar kotak kuning dengan tombol panah. Tekan Esc untuk keluar.
+fungsi utama():
+    jendela("NaskahIndo", 640, 480)
+    x = 300
+    y = 220
+    target_x = acak(0, 620)
+    target_y = acak(0, 460)
+    skor = 0
+    judul("Skor: 0")
+
+    selama berjalan():
+        jika tombol("kiri") dan x > 0:
+            x = x - 5
+        jika tombol("kanan") dan x < 600:
+            x = x + 5
+        jika tombol("atas") dan y > 0:
+            y = y - 5
+        jika tombol("bawah") dan y < 440:
+            y = y + 5
+
+        # bertabrakan?
+        jika x < target_x + 20 dan x + 40 > target_x dan y < target_y + 20 dan y + 40 > target_y:
+            skor = skor + 1
+            judul("Skor: " + teks(skor))
+            target_x = acak(0, 620)
+            target_y = acak(0, 460)
+
+        bersihkan("hitam")
+        kotak(target_x, target_y, 20, 20, "kuning")
+        kotak(x, y, 40, 40, "biru")
+        perbarui()

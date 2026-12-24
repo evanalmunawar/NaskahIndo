@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -285,5 +286,168 @@ fungsi naik(p: Pemain):
 		if _, err := KeC(awal + isi + "\n"); err == nil {
 			t.Errorf("harusnya ditolak: %s", isi)
 		}
+	}
+}
+
+func TestMemori(t *testing.T) {
+	kepala := "struktur A:\n    x: angka\nfungsi ambil() -> angka:\n    a = A(7)\n    tunda bebaskan(a)\n    d = [a.x]\n    tunda bebaskan(d)\n    hasil d[0]\nfungsi utama():\n    "
+	program := filepath.Join(t.TempDir(), "memori.exe")
+	if err := Bangun(kepala+"tampilkan ambil()\n    d = [1]\n    bebaskan(d)\n", program); err != nil {
+		t.Fatal(err)
+	}
+	if keluaran, err := exec.Command(program).Output(); err != nil || string(keluaran) != "7\n" {
+		t.Fatalf("dapat %q, %v", keluaran, err)
+	}
+	for _, isi := range []string{"a = A(1)\n    bebaskan(a)\n    tampilkan a.x", "d = [1]\n    bebaskan(d)\n    bebaskan(d)"} {
+		if err := Bangun(kepala+isi+"\n", program); err != nil {
+			t.Fatal(err)
+		}
+		if exec.Command(program).Run() == nil {
+			t.Errorf("harusnya gagal saat jalan: %s", isi)
+		}
+	}
+	for _, isi := range []string{"x = 1\n    bebaskan(x)", "tunda tampilkan 1", "y = bebaskan(1)"} {
+		if _, err := KeC(kepala + isi + "\n"); err == nil {
+			t.Errorf("harusnya ditolak: %s", isi)
+		}
+	}
+}
+
+func TestTanggal(t *testing.T) {
+	sumber := `fungsi utama():
+    a = tanggal(3, 1, 2026)
+    b = tanggal(1, 3, 2028)
+    tampilkan a
+    tampilkan format(a, "HH/BB/TTTT")
+    tampilkan format(a, "H BBBB TT")
+    tampilkan selisih_hari(tanggal(28, 2, 2028), b)
+    tampilkan a < b
+    tampilkan [a]
+    tampilkan rupiah(2.500.000)
+    tampilkan rupiah(0 - 1.500,5)
+`
+	program := filepath.Join(t.TempDir(), "tanggal.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	keluaran, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mau := "3 Januari 2026\n03/01/2026\n3 Januari 26\n2\nbenar\n[3 Januari 2026]\nRp2.500.000\n-Rp1.500,50\n"
+	if string(keluaran) != mau {
+		t.Fatalf("dapat %q", keluaran)
+	}
+	if err := Bangun("fungsi utama():\n    tampilkan tanggal(31, 2, 2026)\n", program); err != nil {
+		t.Fatal(err)
+	}
+	if exec.Command(program).Run() == nil {
+		t.Error("31 Februari harusnya ditolak")
+	}
+}
+
+func TestTeks(t *testing.T) {
+	sumber := `fungsi utama():
+    nama = "Budi"
+    tampilkan "Halo, " + nama + "!"
+    tampilkan "Total: " + teks(12.500) + " / " + teks(2,5) + " " + teks(1 < 2)
+    tampilkan teks(tanggal(1, 1, 2027))
+    tampilkan panjang("café")
+    tampilkan uang(1.234,5, "USD")
+    tampilkan uang(1.500, "JPY")
+    tampilkan uang(0 - 0,05, "EUR")
+    tampilkan uang(5.000, "IDR")
+`
+	program := filepath.Join(t.TempDir(), "teks.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	keluaran, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mau := "Halo, Budi!\nTotal: 12.500 / 2,5 benar\n1 Januari 2027\n4\nUS$1.234,50\n¥1.500\n-€0,05\nRp5.000\n"
+	if string(keluaran) != mau {
+		t.Fatalf("dapat %q", keluaran)
+	}
+}
+
+func TestFile(t *testing.T) {
+	sumber := `fungsi utama():
+    f = "data.txt"
+    tampilkan ada_file(f)
+    tulis_file(f, "Budi\n")
+    tambah_file(f, teks(12.500) + "\n")
+    d = baca_baris(f)
+    tampilkan d[0]
+    tampilkan angka(d[1]) + 1
+    tampilkan desimal("2,5") * 2
+    tampilkan panjang(baca_file(f))
+    tampilkan "kata \"kutip\""
+`
+	folder := t.TempDir()
+	program := filepath.Join(folder, "file.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(program)
+	c.Dir = folder
+	keluaran, err := c.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mau := "salah\nBudi\n12.501\n5\n12\nkata \"kutip\"\n"
+	if string(keluaran) != mau {
+		t.Fatalf("dapat %q", keluaran)
+	}
+}
+
+func TestModul(t *testing.T) {
+	folder := t.TempDir()
+	tulis := func(nama, isi string) string {
+		jalur := filepath.Join(folder, nama)
+		if err := os.WriteFile(jalur, []byte(isi), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return jalur
+	}
+	utama := tulis("main.nsk", "pakai a\npakai b\nfungsi utama():\n    tampilkan dua()\n")
+	tulis("a.nsk", "pakai b\nfungsi dua() -> angka:\n    hasil satu() + satu()\n")
+	tulis("b.nsk", "pakai a\nfungsi satu() -> angka:\n    hasil 1\n")
+	program := filepath.Join(folder, "modul.exe")
+	if err := BangunBerkas(utama, program); err != nil {
+		t.Fatal(err)
+	}
+	if keluaran, err := exec.Command(program).Output(); err != nil || string(keluaran) != "2\n" {
+		t.Fatalf("dapat %q, %v", keluaran, err)
+	}
+	tulis("b.nsk", "fungsi satu() -> angka:\n    hasil \"x\"\n")
+	if err := BangunBerkas(utama, program); err == nil || !strings.HasPrefix(err.Error(), "b.nsk:") {
+		t.Fatalf("harusnya error di b.nsk, dapat %v", err)
+	}
+}
+
+func TestGrafis(t *testing.T) {
+	if _, err := exec.LookPath("sdl2-config"); err != nil {
+		t.Skip("SDL2 belum terpasang")
+	}
+	sumber := `fungsi utama():
+    jendela("uji", 100, 100)
+    ulangi i dari 1 sampai 3:
+        jika berjalan() dan bukan tombol("kiri"):
+            bersihkan("hitam")
+            kotak(i, 1,5, 10, 10, "merah")
+            judul("Skor " + teks(i))
+            perbarui()
+    tampilkan "selesai"
+`
+	program := filepath.Join(t.TempDir(), "grafis.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(program)
+	c.Env = append(os.Environ(), "SDL_VIDEODRIVER=dummy")
+	if keluaran, err := c.CombinedOutput(); err != nil || string(keluaran) != "selesai\n" {
+		t.Fatalf("dapat %q, %v", keluaran, err)
 	}
 }

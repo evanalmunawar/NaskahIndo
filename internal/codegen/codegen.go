@@ -30,18 +30,24 @@ static int64_t nsk_sisa(int64_t a, int64_t b, int baris) {
     return a % b;
 }
 
+/* Angka ditulis ke layar, atau ke nsk_tujuan bila sedang dibuat jadi teks. */
+static char *nsk_tujuan = NULL;
+static void nsk_put(char c) {
+    if (nsk_tujuan) *nsk_tujuan++ = c;
+    else putchar(c);
+}
 /* Cetak bilangan bulat (deretan digit) dengan titik tiap tiga angka. */
 static void nsk_ribuan(const char *d, int n) {
     for (int i = 0; i < n; i++) {
-        if (i > 0 && (n - i) % 3 == 0) putchar('.');
-        putchar(d[i]);
+        if (i > 0 && (n - i) % 3 == 0) nsk_put('.');
+        nsk_put(d[i]);
     }
 }
 static void nsk_tulis_angka(int64_t x) {
     char s[32];
     snprintf(s, sizeof s, "%" PRId64, x);
     const char *d = s;
-    if (*d == '-') putchar(*d++);
+    if (*d == '-') nsk_put(*d++);
     nsk_ribuan(d, (int)strlen(d));
 }
 /* Maksimal 5 angka di belakang koma, angka ke-6 >= 5 dibulatkan ke atas. */
@@ -67,9 +73,10 @@ static void nsk_tulis_desimal(double x, int baris) {
     int bulat = n - 5, awal = 0, akhir = n;
     while (awal < bulat - 1 && b[awal] == '0') awal++;
     while (akhir > bulat && b[akhir - 1] == '0') akhir--;
-    if (x < 0 && strspn(b, "0") < (size_t)n) putchar('-');
+    if (x < 0 && strspn(b, "0") < (size_t)n) nsk_put('-');
     nsk_ribuan(b + awal, bulat - awal);
-    if (akhir > bulat) printf(",%.*s", akhir - bulat, b + bulat);
+    if (akhir > bulat) nsk_put(',');
+    for (int i = bulat; i < akhir; i++) nsk_put(b[i]);
 }
 
 /* Bandingkan desimal dengan toleransi, agar 0,1 + 0,2 == 0,3. */
@@ -86,8 +93,15 @@ var isiStruktur map[string][]string
 // Hasilkan mengubah Program yang sudah diperiksa menjadi kode C.
 func Hasilkan(p *parser.Program) string {
 	var b strings.Builder
+	if p.Grafis {
+		b.WriteString(TandaGrafis)
+	}
 	b.WriteString(awal)
+	b.WriteString(memoriC)
+	b.WriteString(tanggalC)
+	b.WriteString(teksC)
 	b.WriteString(daftarC)
+	b.WriteString(tundaDaftarC)
 	definisi(&b, p.Struktur)
 	anggota := map[string][]string{}
 	for _, s := range p.Struktur {
@@ -97,6 +111,10 @@ func Hasilkan(p *parser.Program) string {
 	}
 	isiStruktur = anggota
 	b.WriteString(bawaan)
+	b.WriteString(fileC)
+	if p.Grafis {
+		b.WriteString(grafisC)
+	}
 	utama := 0
 	kepala := make([]string, len(p.Fungsi))
 	for i, f := range p.Fungsi {
@@ -132,6 +150,8 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			b.WriteString("    } else {\n")
 			blok(b, c.Lain)
 			b.WriteString("    }\n")
+		case c.Jenis == "panggil" && e.Isi == "bebaskan":
+			bebaskan(b, c)
 		case c.Jenis == "panggil":
 			fmt.Fprintf(b, "    %s;\n", ekspresi(e))
 		case c.Jenis == "hasil":
@@ -158,13 +178,15 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			t := c.Target
 			fmt.Fprintf(b, "    { %s nsk_n = %s; ", tipeC(t.Tipe), ekspresi(e))
 			if t.Op == "anggota" {
-				fmt.Fprintf(b, "%s->%s = nsk_n; }\n", ekspresi(t.Kiri), namaAnggota(t.Isi))
+				fmt.Fprintf(b, "%s = nsk_n; }\n", anggotaC(t))
 			} else {
 				fmt.Fprintf(b, "NskDaftar *nsk_d = %s; int64_t nsk_i = %s; nsk_ambil(nsk_d, nsk_i, %d)->%s = nsk_n; }\n",
 					ekspresi(t.Kiri), ekspresi(t.Kanan), t.Baris, kolom(t.Tipe))
 			}
 		case strings.HasPrefix(e.Tipe, "daftar "):
-			fmt.Fprintf(b, "    nsk_tulis_daftar(%s, '%s', %d); putchar(10);\n", ekspresi(e), kolom(unsur(e.Tipe)), e.Baris)
+			fmt.Fprintf(b, "    nsk_tulis_daftar(%s, '%s', %d); putchar(10);\n", ekspresi(e), jenisCetak(unsur(e.Tipe)), e.Baris)
+		case e.Tipe == "tanggal":
+			fmt.Fprintf(b, "    nsk_tulis_tanggal(%s); putchar(10);\n", ekspresi(e))
 		case e.Tipe == "angka":
 			fmt.Fprintf(b, "    nsk_tulis_angka(%s); putchar(10);\n", ekspresi(e))
 		case e.Tipe == "desimal":
@@ -186,7 +208,7 @@ func ekspresi(e *parser.Ekspresi) string {
 	case "buat":
 		return buat(e, isiStruktur[e.Tipe])
 	case "anggota":
-		return ekspresi(e.Kiri) + "->" + namaAnggota(e.Isi)
+		return anggotaC(e)
 	case "kosong":
 		return "nsk_baru()"
 	case "var":
@@ -227,6 +249,12 @@ func ekspresi(e *parser.Ekspresi) string {
 		if e.Isi == "tambahkan" {
 			fungsi += "_" + kolom(unsur(e.Arg[0].Tipe))
 		}
+		if e.Isi == "teks" {
+			fungsi += "_" + jenisCetak(e.Arg[0].Tipe)
+		}
+		if e.Isi == "panjang" && e.Arg[0].Tipe == "teks" {
+			fungsi = "nsk_panjang_teks"
+		}
 		panggil := fungsi + "(" + strings.Join(nama, ", ") + ")"
 		if len(nama) == 0 {
 			return panggil
@@ -247,6 +275,10 @@ func adaPanggil(e *parser.Ekspresi) bool {
 
 func operasi(e *parser.Ekspresi, a, b string) string {
 	switch e.Op {
+	case "+":
+		if e.Tipe == "teks" {
+			return "nsk_gabung(" + a + ", " + b + ")"
+		}
 	case "indeks":
 		x := fmt.Sprintf("nsk_ambil(%s, %s, %d)->%s", a, b, e.Baris, kolom(e.Tipe))
 		if kolom(e.Tipe) == "p" {
