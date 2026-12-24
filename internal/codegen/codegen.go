@@ -72,6 +72,13 @@ static void nsk_tulis_desimal(double x, int baris) {
     putchar('\n');
 }
 
+/* Bandingkan desimal dengan toleransi, agar 0,1 + 0,2 == 0,3. */
+static int nsk_banding(double a, double b) {
+    double skala = fmax(fabs(a), fabs(b));
+    if (a == b || fabs(a - b) <= skala * 1e-12) return 0;
+    return a < b ? -1 : 1;
+}
+
 int main(void) {
 `
 
@@ -79,27 +86,37 @@ int main(void) {
 func Hasilkan(p *parser.Program) string {
 	var b strings.Builder
 	b.WriteString(awal)
-	for _, c := range p.Perintah {
-		e := c.Nilai
-		if c.Nama != "" {
-			jenis := ""
-			if c.Baru {
-				jenis = map[string]string{"angka": "int64_t ", "desimal": "double ", "teks": "const char *"}[e.Tipe]
-			}
-			fmt.Fprintf(&b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, ekspresi(e))
-			continue
-		}
-		switch e.Tipe {
-		case "angka":
-			fmt.Fprintf(&b, "    nsk_tulis_angka(%s);\n", ekspresi(e))
-		case "desimal":
-			fmt.Fprintf(&b, "    nsk_tulis_desimal(%s, %d);\n", ekspresi(e), e.Baris)
-		default:
-			fmt.Fprintf(&b, "    puts(%s);\n", ekspresi(e))
-		}
-	}
+	blok(&b, p.Perintah)
 	b.WriteString("    return 0;\n}\n")
 	return b.String()
+}
+
+func blok(b *strings.Builder, daftar []*parser.Perintah) {
+	for _, c := range daftar {
+		e := c.Nilai
+		switch {
+		case c.Jenis == "jika":
+			fmt.Fprintf(b, "    if (%s) {\n", ekspresi(e))
+			blok(b, c.Maka)
+			b.WriteString("    } else {\n")
+			blok(b, c.Lain)
+			b.WriteString("    }\n")
+		case c.Jenis == "isi":
+			jenis := ""
+			if c.Baru {
+				jenis = map[string]string{"angka": "int64_t ", "desimal": "double ", "teks": "const char *", "logika": "int "}[e.Tipe]
+			}
+			fmt.Fprintf(b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, ekspresi(e))
+		case e.Tipe == "angka":
+			fmt.Fprintf(b, "    nsk_tulis_angka(%s);\n", ekspresi(e))
+		case e.Tipe == "desimal":
+			fmt.Fprintf(b, "    nsk_tulis_desimal(%s, %d);\n", ekspresi(e), e.Baris)
+		case e.Tipe == "logika":
+			fmt.Fprintf(b, "    puts(%s ? \"benar\" : \"salah\");\n", ekspresi(e))
+		default:
+			fmt.Fprintf(b, "    puts(%s);\n", ekspresi(e))
+		}
+	}
 }
 
 func ekspresi(e *parser.Ekspresi) string {
@@ -117,15 +134,33 @@ func ekspresi(e *parser.Ekspresi) string {
 		return e.Isi
 	case "teks":
 		return teks(e.Isi)
+	case "logika":
+		if e.Isi == "benar" {
+			return "1"
+		}
+		return "0"
 	case "negatif":
 		return "(-" + ekspresi(e.Kiri) + ")"
+	case "bukan":
+		return "(!" + ekspresi(e.Kiri) + ")"
 	}
 	a, b := ekspresi(e.Kiri), ekspresi(e.Kanan)
-	switch {
-	case e.Op == "/":
+	switch e.Op {
+	case "/":
 		return fmt.Sprintf("nsk_bagi((double)%s, (double)%s, %d)", a, b, e.Baris)
-	case e.Op == "%":
+	case "%":
 		return fmt.Sprintf("nsk_sisa(%s, %s, %d)", a, b, e.Baris)
+	case "dan":
+		return "(" + a + " && " + b + ")"
+	case "atau":
+		return "(" + a + " || " + b + ")"
+	case "==", "!=", "<", ">", "<=", ">=":
+		if e.Kiri.Tipe == "teks" {
+			return fmt.Sprintf("(strcmp(%s, %s) %s 0)", a, b, e.Op)
+		}
+		if e.Kiri.Tipe == "desimal" || e.Kanan.Tipe == "desimal" {
+			return fmt.Sprintf("(nsk_banding(%s, %s) %s 0)", a, b, e.Op)
+		}
 	}
 	return "(" + a + " " + e.Op + " " + b + ")"
 }

@@ -17,10 +17,13 @@ type Ekspresi struct {
 	Nomor int    // nomor variabel, diisi oleh checker
 }
 
-// Perintah adalah "tampilkan nilai" (Nama kosong) atau "Nama = nilai".
+// Perintah adalah "tampilkan nilai", "Nama = nilai", atau "jika".
 type Perintah struct {
+	Jenis string // "tampilkan", "isi", "jika"
 	Nama  string
-	Nilai *Ekspresi
+	Nilai *Ekspresi // untuk "jika": syaratnya
+	Maka  []*Perintah
+	Lain  []*Perintah
 	Nomor int  // nomor variabel, diisi oleh checker
 	Baru  bool // variabel pertama kali dibuat, diisi oleh checker
 }
@@ -57,42 +60,137 @@ func (p *parser) salah(pesan string) error {
 // Urai menyusun token menjadi Program.
 func Urai(token []lexer.Token) (*Program, error) {
 	p := &parser{token: token}
-	for _, isi := range []string{"fungsi", "utama", "(", ")", ":"} {
+	for _, isi := range []string{"fungsi", "utama", "(", ")"} {
 		if p.lihat().Isi != isi {
 			return nil, p.salah("program harus diawali 'fungsi utama():'")
 		}
 		p.maju()
 	}
-	if p.maju().Jenis != lexer.BarisBaru || p.maju().Jenis != lexer.Masuk {
-		return nil, p.salah("isi fungsi harus di baris baru dan menjorok ke dalam")
+	daftar, err := p.blok()
+	if err != nil {
+		return nil, err
 	}
-
-	prog := &Program{}
-	for p.lihat().Jenis != lexer.Keluar {
-		perintah := &Perintah{}
-		switch t := p.maju(); {
-		case t.Jenis == lexer.Kunci && t.Isi == "tampilkan":
-		case t.Jenis == lexer.Nama && p.adalah("="):
-			p.maju()
-			perintah.Nama = t.Isi
-		default:
-			return nil, fmt.Errorf("baris %d: untuk sekarang hanya 'tampilkan' dan 'nama = nilai' yang didukung", t.Baris)
-		}
-		e, err := p.jumlah()
-		if err != nil {
-			return nil, err
-		}
-		if p.maju().Jenis != lexer.BarisBaru {
-			return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah ekspresi", e.Baris)
-		}
-		perintah.Nilai = e
-		prog.Perintah = append(prog.Perintah, perintah)
-	}
-	p.maju()
 	if p.lihat().Jenis != lexer.Akhir {
 		return nil, p.salah("untuk sekarang hanya boleh ada fungsi utama")
 	}
-	return prog, nil
+	return &Program{Perintah: daftar}, nil
+}
+
+// blok membaca ":" lalu perintah-perintah yang menjorok.
+func (p *parser) blok() ([]*Perintah, error) {
+	if !p.adalah(":") {
+		return nil, p.salah("diharapkan ':'")
+	}
+	p.maju()
+	if p.maju().Jenis != lexer.BarisBaru || p.maju().Jenis != lexer.Masuk {
+		return nil, p.salah("isi blok harus di baris baru dan menjorok ke dalam")
+	}
+	var daftar []*Perintah
+	for p.lihat().Jenis != lexer.Keluar {
+		c, err := p.perintah()
+		if err != nil {
+			return nil, err
+		}
+		daftar = append(daftar, c)
+	}
+	p.maju()
+	return daftar, nil
+}
+
+func (p *parser) perintah() (*Perintah, error) {
+	if p.adalah("jika") {
+		p.maju()
+		return p.jika()
+	}
+	c := &Perintah{}
+	switch t := p.maju(); {
+	case t.Jenis == lexer.Kunci && t.Isi == "tampilkan":
+		c.Jenis = "tampilkan"
+	case t.Jenis == lexer.Nama && p.adalah("="):
+		p.maju()
+		c.Jenis, c.Nama = "isi", t.Isi
+	default:
+		return nil, fmt.Errorf("baris %d: perintah tidak dikenal di dekat %q", t.Baris, t.Isi)
+	}
+	e, err := p.ekspresi()
+	if err != nil {
+		return nil, err
+	}
+	if p.maju().Jenis != lexer.BarisBaru {
+		return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah ekspresi", e.Baris)
+	}
+	c.Nilai = e
+	return c, nil
+}
+
+// jika membaca syarat, blok, lalu "atau jika" atau "lainnya" bila ada.
+func (p *parser) jika() (*Perintah, error) {
+	syarat, err := p.ekspresi()
+	if err != nil {
+		return nil, err
+	}
+	c := &Perintah{Jenis: "jika", Nilai: syarat}
+	if c.Maka, err = p.blok(); err != nil {
+		return nil, err
+	}
+	switch {
+	case p.adalah("atau"):
+		p.maju()
+		if !p.adalah("jika") {
+			return nil, p.salah("setelah 'atau' harus 'jika'")
+		}
+		p.maju()
+		lanjut, err := p.jika()
+		if err != nil {
+			return nil, err
+		}
+		c.Lain = []*Perintah{lanjut}
+	case p.adalah("lainnya"):
+		p.maju()
+		if c.Lain, err = p.blok(); err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+// Urutan prioritas: atau, dan, bukan, perbandingan, + -, * / %.
+func (p *parser) ekspresi() (*Ekspresi, error) {
+	return p.biner(p.dan, "atau")
+}
+
+func (p *parser) dan() (*Ekspresi, error) {
+	return p.biner(p.bukan, "dan")
+}
+
+func (p *parser) bukan() (*Ekspresi, error) {
+	if !p.adalah("bukan") {
+		return p.banding()
+	}
+	t := p.maju()
+	e, err := p.bukan()
+	if err != nil {
+		return nil, err
+	}
+	return &Ekspresi{Op: "bukan", Kiri: e, Baris: t.Baris}, nil
+}
+
+func (p *parser) banding() (*Ekspresi, error) {
+	kiri, err := p.jumlah()
+	if err != nil {
+		return nil, err
+	}
+	for _, op := range []string{"==", "!=", "<", ">", "<=", ">="} {
+		if p.adalah(op) {
+			t := p.maju()
+			kanan, err := p.jumlah()
+			if err != nil {
+				return nil, err
+			}
+			return &Ekspresi{Op: op, Kiri: kiri, Kanan: kanan, Baris: t.Baris}, nil
+		}
+	}
+	return kiri, nil
 }
 
 // jumlah menangani + dan -, prioritas paling rendah.
@@ -145,6 +243,9 @@ func (p *parser) tunggal() (*Ekspresi, error) {
 	case t.Jenis == lexer.Teks:
 		p.maju()
 		return &Ekspresi{Op: "teks", Isi: t.Isi, Baris: t.Baris}, nil
+	case p.adalah("benar"), p.adalah("salah"):
+		p.maju()
+		return &Ekspresi{Op: "logika", Isi: t.Isi, Baris: t.Baris}, nil
 	case p.adalah("-"):
 		p.maju()
 		e, err := p.tunggal()
@@ -154,7 +255,7 @@ func (p *parser) tunggal() (*Ekspresi, error) {
 		return &Ekspresi{Op: "negatif", Kiri: e, Baris: t.Baris}, nil
 	case p.adalah("("):
 		p.maju()
-		e, err := p.jumlah()
+		e, err := p.ekspresi()
 		if err != nil {
 			return nil, err
 		}

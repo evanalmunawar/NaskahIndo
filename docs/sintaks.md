@@ -4,6 +4,8 @@
 - Desimal pakai koma (`2,5`), titik untuk ribuan (`1.000.000`). Pemisah argumen: koma lalu spasi (`tambah(1, 5)`).
 - `/` memberi nilai asli (`7 / 2` = `3,5`). Hasil desimal ditampilkan maksimal 5 angka di belakang koma, dibulatkan.
 - Variabel: `nama = nilai`. Tipe ditebak dari isi pertama dan tidak bisa berganti (variabel `desimal` boleh diisi `angka`).
+- Percabangan: `jika`, `atau jika`, `lainnya`. Variabel yang dibuat di dalam blok hanya berlaku di blok itu.
+- Perbandingan `== != < > <= >=`, logika `dan atau bukan`, nilai `benar salah`.
 - Tipe: `angka`, `desimal`, `teks`, `logika`, `daftar`.
 - Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `tunda` `pakai`
 - Bawaan memori: `alokasikan`, `bebaskan`.

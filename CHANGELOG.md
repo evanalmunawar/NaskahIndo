@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Percabangan `jika`, perbandingan, dan logika.
 - Variabel.
 - Desimal dengan koma, titik ribuan, `/` memberi nilai asli, tampilan maksimal 5 angka di belakang koma.
 - Kerangka awal repositori.

@@ -1,0 +1,8 @@
+fungsi utama():
+    nilai = 75
+    jika nilai >= 90:
+        tampilkan "Sangat baik"
+    atau jika nilai >= 70:
+        tampilkan "Baik"
+    lainnya:
+        tampilkan "Coba lagi"

@@ -68,3 +68,36 @@ func TestVariabel(t *testing.T) {
 		}
 	}
 }
+
+func TestJika(t *testing.T) {
+	sumber := `fungsi utama():
+    nilai = 75
+    pesan = "?"
+    jika nilai >= 90:
+        pesan = "A"
+    atau jika nilai >= 70 dan bukan salah:
+        pesan = "B"
+        jika 0,1 + 0,2 == 0,3:
+            tampilkan "pas"
+    lainnya:
+        pesan = "C"
+    tampilkan pesan
+    tampilkan pesan == "B" atau nilai < 0
+`
+	program := filepath.Join(t.TempDir(), "jika.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	keluaran, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(keluaran) != "pas\nB\nbenar\n" {
+		t.Fatalf("dapat %q", keluaran)
+	}
+	for _, isi := range []string{"jika 1:\n        tampilkan 1", "jika benar:\n        a = 1\n    tampilkan a", "tampilkan 1 < 2 < 3", "tampilkan 1 == \"1\""} {
+		if _, err := KeC("fungsi utama():\n    " + isi + "\n"); err == nil {
+			t.Errorf("harusnya ditolak: %s", isi)
+		}
+	}
+}
