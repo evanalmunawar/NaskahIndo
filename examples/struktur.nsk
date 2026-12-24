@@ -1,0 +1,9 @@
+struktur Pemain:
+    nama: teks
+    skor: angka
+
+fungsi utama():
+    tim = [Pemain("Budi", 80), Pemain("Ani", 95)]
+    ulangi i dari 0 sampai panjang(tim) - 1:
+        tampilkan tim[i].nama
+        tampilkan tim[i].skor

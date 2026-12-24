@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Struktur dan daftar berisi struktur.
 - Daftar.
 - Input keyboard dan angka acak.
 - Fungsi dengan parameter, `hasil`, dan rekursi.

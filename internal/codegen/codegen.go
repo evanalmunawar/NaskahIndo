@@ -80,11 +80,22 @@ static int nsk_banding(double a, double b) {
 }
 `
 
+// isiStruktur menyimpan nama C anggota tiap struktur.
+var isiStruktur map[string][]string
+
 // Hasilkan mengubah Program yang sudah diperiksa menjadi kode C.
 func Hasilkan(p *parser.Program) string {
 	var b strings.Builder
 	b.WriteString(awal)
 	b.WriteString(daftarC)
+	definisi(&b, p.Struktur)
+	anggota := map[string][]string{}
+	for _, s := range p.Struktur {
+		for _, a := range s.Isi {
+			anggota[s.Nama] = append(anggota[s.Nama], namaAnggota(a.Nama))
+		}
+	}
+	isiStruktur = anggota
 	b.WriteString(bawaan)
 	utama := 0
 	kepala := make([]string, len(p.Fungsi))
@@ -143,12 +154,17 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 				jenis = tipeC(e.Tipe) + " "
 			}
 			fmt.Fprintf(b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, ekspresi(e))
-		case c.Jenis == "isi_indeks":
+		case c.Jenis == "isi_bagian":
 			t := c.Target
-			fmt.Fprintf(b, "    { %s nsk_n = %s; NskDaftar *nsk_d = %s; int64_t nsk_i = %s; nsk_ambil(nsk_d, nsk_i, %d)->%s = nsk_n; }\n",
-				tipeC(t.Tipe), ekspresi(e), ekspresi(t.Kiri), ekspresi(t.Kanan), t.Baris, kolom[t.Tipe])
+			fmt.Fprintf(b, "    { %s nsk_n = %s; ", tipeC(t.Tipe), ekspresi(e))
+			if t.Op == "anggota" {
+				fmt.Fprintf(b, "%s->%s = nsk_n; }\n", ekspresi(t.Kiri), namaAnggota(t.Isi))
+			} else {
+				fmt.Fprintf(b, "NskDaftar *nsk_d = %s; int64_t nsk_i = %s; nsk_ambil(nsk_d, nsk_i, %d)->%s = nsk_n; }\n",
+					ekspresi(t.Kiri), ekspresi(t.Kanan), t.Baris, kolom(t.Tipe))
+			}
 		case strings.HasPrefix(e.Tipe, "daftar "):
-			fmt.Fprintf(b, "    nsk_tulis_daftar(%s, '%s', %d); putchar(10);\n", ekspresi(e), kolom[unsur(e.Tipe)], e.Baris)
+			fmt.Fprintf(b, "    nsk_tulis_daftar(%s, '%s', %d); putchar(10);\n", ekspresi(e), kolom(unsur(e.Tipe)), e.Baris)
 		case e.Tipe == "angka":
 			fmt.Fprintf(b, "    nsk_tulis_angka(%s); putchar(10);\n", ekspresi(e))
 		case e.Tipe == "desimal":
@@ -167,6 +183,10 @@ func ekspresi(e *parser.Ekspresi) string {
 	switch e.Op {
 	case "daftar":
 		return literal(e)
+	case "buat":
+		return buat(e, isiStruktur[e.Tipe])
+	case "anggota":
+		return ekspresi(e.Kiri) + "->" + namaAnggota(e.Isi)
 	case "kosong":
 		return "nsk_baru()"
 	case "var":
@@ -205,7 +225,7 @@ func ekspresi(e *parser.Ekspresi) string {
 			fungsi = "nsk_" + e.Isi // fungsi bawaan
 		}
 		if e.Isi == "tambahkan" {
-			fungsi += "_" + kolom[unsur(e.Arg[0].Tipe)]
+			fungsi += "_" + kolom(unsur(e.Arg[0].Tipe))
 		}
 		panggil := fungsi + "(" + strings.Join(nama, ", ") + ")"
 		if len(nama) == 0 {
@@ -222,13 +242,17 @@ func ekspresi(e *parser.Ekspresi) string {
 }
 
 func adaPanggil(e *parser.Ekspresi) bool {
-	return e != nil && (e.Op == "panggil" || adaPanggil(e.Kiri) || adaPanggil(e.Kanan))
+	return e != nil && (e.Op == "panggil" || e.Op == "buat" || e.Op == "daftar" || adaPanggil(e.Kiri) || adaPanggil(e.Kanan))
 }
 
 func operasi(e *parser.Ekspresi, a, b string) string {
 	switch e.Op {
 	case "indeks":
-		return fmt.Sprintf("nsk_ambil(%s, %s, %d)->%s", a, b, e.Baris, kolom[e.Tipe])
+		x := fmt.Sprintf("nsk_ambil(%s, %s, %d)->%s", a, b, e.Baris, kolom(e.Tipe))
+		if kolom(e.Tipe) == "p" {
+			return "((" + tipeC(e.Tipe) + ")" + x + ")"
+		}
+		return x
 	case "/":
 		return fmt.Sprintf("nsk_bagi((double)%s, (double)%s, %d)", a, b, e.Baris)
 	case "%":

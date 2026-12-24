@@ -245,3 +245,45 @@ fungsi jumlah(d: daftar angka) -> angka:
 		t.Error("nomor di luar daftar harusnya gagal")
 	}
 }
+
+func TestStruktur(t *testing.T) {
+	sumber := `struktur Pemain:
+    nama: teks
+    skor: desimal
+    tas: daftar teks
+
+fungsi utama():
+    p = Pemain("Budi", 80, daftar(teks))
+    naik(p)
+    tambahkan(p.tas, "pedang")
+    tampilkan p.nama
+    tampilkan p.skor
+    tampilkan p.tas
+    tim = [p, Pemain("Ani", 2,5, ["peta"])]
+    tim[1].skor = tim[1].skor + tim[0].skor
+    tampilkan tim[1].skor
+    tim[0] = tim[1]
+    tampilkan tim[0].tas[0]
+
+fungsi naik(p: Pemain):
+    p.skor = p.skor + 10
+`
+	program := filepath.Join(t.TempDir(), "struktur.exe")
+	if err := Bangun(sumber, program); err != nil {
+		t.Fatal(err)
+	}
+	keluaran, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mau := "Budi\n90\n[\"pedang\"]\n92,5\npeta\n"
+	if string(keluaran) != mau {
+		t.Fatalf("dapat %q", keluaran)
+	}
+	awal := "struktur A:\n    x: angka\nfungsi utama():\n    a = A(1)\n    "
+	for _, isi := range []string{"tampilkan a", "tampilkan a.y", "a.x = \"b\"", "tampilkan a == a", "b = A()", "b = daftar(B)"} {
+		if _, err := KeC(awal + isi + "\n"); err == nil {
+			t.Errorf("harusnya ditolak: %s", isi)
+		}
+	}
+}

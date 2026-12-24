@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"strconv"
+	"strings"
 
 	"naskahindo/internal/parser"
 )
@@ -14,17 +15,27 @@ type variabel struct {
 }
 
 type pemeriksa struct {
-	nama   map[string]variabel
-	jumlah int // banyak variabel di seluruh program
-	fungsi map[string]int
-	daftar []*parser.Fungsi
-	kini   *parser.Fungsi // fungsi yang sedang diperiksa
+	struktur map[string]*parser.Struktur
+	nama     map[string]variabel
+	jumlah   int // banyak variabel di seluruh program
+	fungsi   map[string]int
+	daftar   []*parser.Fungsi
+	kini     *parser.Fungsi // fungsi yang sedang diperiksa
 }
 
 // Periksa menentukan tipe setiap ekspresi, variabel, dan fungsi.
 func Periksa(p *parser.Program) error {
 	v := &pemeriksa{fungsi: map[string]int{}, daftar: p.Fungsi}
+	if err := v.daftarStruktur(p); err != nil {
+		return err
+	}
 	for i, f := range p.Fungsi {
+		if v.struktur[f.Nama] != nil {
+			return fmt.Errorf("baris %d: nama %q sudah dipakai struktur", f.Baris, f.Nama)
+		}
+		if err := v.cekTipe(f.Hasil, f.Baris); err != nil {
+			return err
+		}
 		if _, ada := v.fungsi[f.Nama]; ada {
 			return fmt.Errorf("baris %d: fungsi %q sudah ada", f.Baris, f.Nama)
 		}
@@ -40,6 +51,9 @@ func Periksa(p *parser.Program) error {
 	for _, f := range p.Fungsi {
 		v.kini, v.nama = f, map[string]variabel{}
 		for _, a := range f.Param {
+			if err := v.cekTipe(a.Tipe, f.Baris); err != nil {
+				return err
+			}
 			if _, ada := v.nama[a.Nama]; ada {
 				return fmt.Errorf("baris %d: parameter %q ditulis dua kali", f.Baris, a.Nama)
 			}
@@ -73,6 +87,9 @@ func muat(wadah, isi string) bool {
 
 // panggil memeriksa nama fungsi dan nilai yang dikirim.
 func (v *pemeriksa) panggil(e *parser.Ekspresi) error {
+	if s := v.struktur[e.Isi]; s != nil {
+		return v.buatStruktur(e, s)
+	}
 	if e.Isi == "panjang" || e.Isi == "tambahkan" {
 		return v.bawaanDaftar(e)
 	}
@@ -105,7 +122,7 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 	defer func() { v.nama = luar }()
 
 	for _, c := range daftar {
-		if c.Jenis == "isi_indeks" {
+		if c.Jenis == "isi_bagian" {
 			if err := v.periksa(c.Target); err != nil {
 				return err
 			}
@@ -113,7 +130,7 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 				return err
 			}
 			if !muat(c.Target.Tipe, c.Nilai.Tipe) {
-				return fmt.Errorf("baris %d: isi daftar harus %s, bukan %s", c.Nilai.Baris, c.Target.Tipe, c.Nilai.Tipe)
+				return fmt.Errorf("baris %d: isinya harus %s, bukan %s", c.Nilai.Baris, c.Target.Tipe, c.Nilai.Tipe)
 			}
 			continue
 		}
@@ -125,6 +142,9 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 		}
 		if err := v.periksa(c.Nilai); err != nil {
 			return err
+		}
+		if t := c.Nilai.Tipe; c.Jenis == "tampilkan" && !dasar(strings.TrimPrefix(t, "daftar ")) {
+			return fmt.Errorf("baris %d: %s tidak bisa ditampilkan langsung, tampilkan isinya satu per satu", c.Nilai.Baris, t)
 		}
 		switch c.Jenis {
 		case "hasil":
@@ -192,7 +212,10 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		return v.literal(e)
 	case "indeks":
 		return v.indeks(e)
+	case "anggota":
+		return v.anggota(e)
 	case "kosong":
+		return v.cekTipe(e.Tipe, e.Baris)
 	case "panggil":
 		if err := v.panggil(e); err != nil {
 			return err
@@ -256,7 +279,7 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		case "dan", "atau":
 			cocok = a == "logika" && b == "logika"
 		case "==", "!=":
-			cocok = keduanyaBilangan || a == b && !adalahDaftar(a)
+			cocok = keduanyaBilangan || a == b && dasar(a)
 		default:
 			cocok = keduanyaBilangan
 		}

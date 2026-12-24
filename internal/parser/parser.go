@@ -20,8 +20,8 @@ type Ekspresi struct {
 
 // Perintah adalah "tampilkan nilai", "Nama = nilai", atau "jika".
 type Perintah struct {
-	Target *Ekspresi // untuk "isi_indeks"
-	Jenis  string    // "tampilkan", "isi", "jika", "selama", "ulangi", "panggil", "hasil", "isi_indeks"
+	Target *Ekspresi // untuk "isi_bagian"
+	Jenis  string    // "tampilkan", "isi", "jika", "selama", "ulangi", "panggil", "hasil", "isi_bagian"
 	Nama   string
 	Nilai  *Ekspresi   // untuk "jika": syaratnya
 	Maka   []*Perintah // isi blok "jika", "selama", atau "ulangi"
@@ -46,9 +46,17 @@ type Fungsi struct {
 	Baris int
 }
 
+// Struktur adalah definisi data bentukan.
+type Struktur struct {
+	Nama  string
+	Isi   []*Param
+	Baris int
+}
+
 // Program adalah daftar semua fungsi.
 type Program struct {
-	Fungsi []*Fungsi
+	Struktur []*Struktur
+	Fungsi   []*Fungsi
 }
 
 type parser struct {
@@ -80,6 +88,14 @@ func Urai(token []lexer.Token) (*Program, error) {
 	p := &parser{token: token}
 	prog := &Program{}
 	for p.lihat().Jenis != lexer.Akhir {
+		if p.adalah("struktur") {
+			s, err := p.struktur()
+			if err != nil {
+				return nil, err
+			}
+			prog.Struktur = append(prog.Struktur, s)
+			continue
+		}
 		f, err := p.fungsi()
 		if err != nil {
 			return nil, err
@@ -130,19 +146,45 @@ func (p *parser) fungsi() (*Fungsi, error) {
 }
 
 func (p *parser) tipe() (string, error) {
+	awal := ""
 	if p.lihat().Isi == "daftar" {
 		p.maju()
-		switch p.lihat().Isi {
-		case "angka", "desimal", "teks", "logika":
-			return "daftar " + p.maju().Isi, nil
+		awal = "daftar "
+	}
+	if t := p.lihat(); t.Jenis != lexer.Nama || t.Isi == "daftar" {
+		return "", p.salah("diharapkan nama tipe")
+	}
+	return awal + p.maju().Isi, nil
+}
+
+func (p *parser) struktur() (*Struktur, error) {
+	p.maju()
+	nama := p.maju()
+	if nama.Jenis != lexer.Nama || !p.adalah(":") {
+		return nil, p.salah("bentuknya 'struktur Nama:'")
+	}
+	p.maju()
+	if p.maju().Jenis != lexer.BarisBaru || p.maju().Jenis != lexer.Masuk {
+		return nil, p.salah("isi struktur harus menjorok ke dalam")
+	}
+	s := &Struktur{Nama: nama.Isi, Baris: nama.Baris}
+	for p.lihat().Jenis != lexer.Keluar {
+		n := p.maju()
+		if n.Jenis != lexer.Nama || !p.adalah(":") {
+			return nil, p.salah("isi struktur ditulis 'nama: tipe'")
 		}
-		return "", p.salah("tulis 'daftar angka', 'daftar teks', dan seterusnya")
+		p.maju()
+		tipe, err := p.tipe()
+		if err != nil {
+			return nil, err
+		}
+		if p.maju().Jenis != lexer.BarisBaru {
+			return nil, p.salah("satu isi per baris")
+		}
+		s.Isi = append(s.Isi, &Param{Nama: n.Isi, Tipe: tipe})
 	}
-	switch p.lihat().Isi {
-	case "angka", "desimal", "teks", "logika":
-		return p.maju().Isi, nil
-	}
-	return "", p.salah("tipe harus angka, desimal, teks, atau logika")
+	p.maju()
+	return s, nil
 }
 
 // blok membaca ":" lalu perintah-perintah yang menjorok.
@@ -197,7 +239,7 @@ func (p *parser) perintah() (*Perintah, error) {
 		}
 		return &Perintah{Jenis: "panggil", Nilai: e}, nil
 	}
-	if t := p.lihat(); t.Jenis == lexer.Nama && p.token[p.pos+1].Isi == "[" {
+	if t := p.lihat(); t.Jenis == lexer.Nama && (p.token[p.pos+1].Isi == "[" || p.token[p.pos+1].Isi == ".") {
 		target, err := p.tunggal()
 		if err != nil {
 			return nil, err
@@ -213,7 +255,7 @@ func (p *parser) perintah() (*Perintah, error) {
 		if p.maju().Jenis != lexer.BarisBaru {
 			return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah ekspresi", t.Baris)
 		}
-		return &Perintah{Jenis: "isi_indeks", Target: target, Nilai: nilai}, nil
+		return &Perintah{Jenis: "isi_bagian", Target: target, Nilai: nilai}, nil
 	}
 	c := &Perintah{}
 	switch t := p.maju(); {
@@ -369,8 +411,16 @@ func (p *parser) biner(lanjut func() (*Ekspresi, error), ops ...string) (*Ekspre
 // tunggal membaca satu nilai beserta [nomor] di belakangnya.
 func (p *parser) tunggal() (*Ekspresi, error) {
 	e, err := p.atom()
-	for err == nil && p.adalah("[") {
+	for err == nil && (p.adalah("[") || p.adalah(".")) {
 		t := p.maju()
+		if t.Isi == "." {
+			n := p.maju()
+			if n.Jenis != lexer.Nama {
+				return nil, p.salah("setelah '.' harus nama")
+			}
+			e = &Ekspresi{Op: "anggota", Isi: n.Isi, Kiri: e, Baris: t.Baris}
+			continue
+		}
 		var i *Ekspresi
 		if i, err = p.ekspresi(); err != nil {
 			break

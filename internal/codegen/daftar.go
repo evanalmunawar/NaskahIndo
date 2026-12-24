@@ -9,7 +9,7 @@ import (
 
 // daftarC berisi kode C untuk tipe daftar.
 const daftarC = `
-typedef union { int64_t a; double d; const char *t; int l; } NskNilai;
+typedef union { int64_t a; double d; const char *t; int l; void *p; } NskNilai;
 typedef struct { NskNilai *isi; int64_t n, muat; } NskDaftar;
 
 static NskDaftar *nsk_baru(void) {
@@ -29,6 +29,7 @@ static void nsk_tambahkan_a(NskDaftar *d, int64_t x) { nsk_sisip(d, (NskNilai){.
 static void nsk_tambahkan_d(NskDaftar *d, double x) { nsk_sisip(d, (NskNilai){.d = x}); }
 static void nsk_tambahkan_t(NskDaftar *d, const char *x) { nsk_sisip(d, (NskNilai){.t = x}); }
 static void nsk_tambahkan_l(NskDaftar *d, int x) { nsk_sisip(d, (NskNilai){.l = x}); }
+static void nsk_tambahkan_p(NskDaftar *d, void *x) { nsk_sisip(d, (NskNilai){.p = x}); }
 static int64_t nsk_panjang(NskDaftar *d) { return d->n; }
 static NskNilai *nsk_ambil(NskDaftar *d, int64_t i, int baris) {
     if (i < 0 || i >= d->n) {
@@ -51,7 +52,13 @@ static void nsk_tulis_daftar(NskDaftar *d, char jenis, int baris) {
 }
 `
 
-var kolom = map[string]string{"angka": "a", "desimal": "d", "teks": "t", "logika": "l"}
+// kolom memilih anggota NskNilai untuk suatu tipe.
+func kolom(tipe string) string {
+	if k, ada := map[string]string{"angka": "a", "desimal": "d", "teks": "t", "logika": "l"}[tipe]; ada {
+		return k
+	}
+	return "p" // struktur
+}
 
 // unsur memberi tipe isi dari "daftar X".
 func unsur(tipe string) string { return strings.TrimPrefix(tipe, "daftar ") }
@@ -60,7 +67,10 @@ func tipeC(tipe string) string {
 	if strings.HasPrefix(tipe, "daftar ") {
 		return "NskDaftar *"
 	}
-	return map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int"}[tipe]
+	if c, ada := map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int"}[tipe]; ada {
+		return c
+	}
+	return namaStruktur(tipe) + " *"
 }
 
 // literal membuat daftar baru dan mengisinya berurutan.
@@ -69,7 +79,7 @@ func literal(e *parser.Ekspresi) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "({ NskDaftar *%s = nsk_baru(); ", n)
 	for _, a := range e.Arg {
-		fmt.Fprintf(&b, "nsk_tambahkan_%s(%s, %s); ", kolom[unsur(e.Tipe)], n, ekspresi(a))
+		fmt.Fprintf(&b, "nsk_tambahkan_%s(%s, %s); ", kolom(unsur(e.Tipe)), n, ekspresi(a))
 	}
 	b.WriteString(n + "; })")
 	return b.String()
