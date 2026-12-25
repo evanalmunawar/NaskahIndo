@@ -1,0 +1,28 @@
+# Catatan belanja yang disimpan ke file.
+fungsi tampilkan_semua(berkas: teks):
+    jika bukan ada_file(berkas):
+        tampilkan "Belum ada catatan."
+    lainnya:
+        total = 0
+        baris = baca_baris(berkas)
+        ulangi i dari 0 sampai panjang(baris) - 1:
+            bagian = pisah(baris[i], ";")
+            jika panjang(bagian) != 2:
+                lewati
+            harga = angka(bagian[1])
+            tampilkan bagian[0] + ": " + rupiah(harga)
+            total = total + harga
+        tampilkan "Total: " + rupiah(total)
+
+fungsi utama():
+    berkas = "belanja.txt"
+    selama benar:
+        nama = tanya_teks("Barang (Enter untuk selesai): ")
+        jika nama == "":
+            berhenti
+        jika panjang(pisah(nama, ";")) > 1:
+            tampilkan "Nama barang tidak boleh memakai titik koma."
+            lewati
+        harga = tanya_angka("Harga: ")
+        tambah_file(berkas, nama + ";" + teks(harga) + "\n")
+    tampilkan_semua(berkas)

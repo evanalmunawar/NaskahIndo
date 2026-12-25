@@ -18,6 +18,7 @@
 - Memori: `bebaskan(x)` untuk daftar dan struktur. `tunda bebaskan(x)` menjalankannya saat blok selesai. Isi di dalamnya tidak ikut dibebaskan.
 - Tanggal: `tanggal(hari, bulan, tahun)`, `sekarang()`, `selisih_hari(a, b)`, `format(t, "HH/BB/TTTT")`. Dalam pola, huruf `H`, `B`, `T` selalu dianggap kode. `rupiah(x)` menghasilkan teks.
 - Teks: gabung dengan `+`, ubah nilai lain dengan `teks(x)`, hitung huruf dengan `panjang(s)`.
+- Pecah teks: `pisah("a;b", ";")` menghasilkan `daftar teks`.
 - Mata uang: `uang(x, "USD")`; kode: IDR, USD, EUR, GBP, JPY, SGD, MYR. Tidak mengonversi kurs.
 - File: `tulis_file` (menimpa), `tambah_file`, `baca_file`, `baca_baris`, `ada_file`. Ubah teks jadi angka dengan `angka(s)` dan `desimal(s)`.
 - Di dalam teks: `\\n` baris baru, `\\t` tab, `\\"` kutip.

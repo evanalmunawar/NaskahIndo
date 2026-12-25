@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Fungsi `pisah` untuk memecah teks, dan contoh `belanja.nsk`.
 - `berhenti` dan `lewati` di dalam perulangan.
 - Blok `sementara` untuk membebaskan teks.
 - Memanggil fungsi C dengan `pustaka` dan `tautkan`.

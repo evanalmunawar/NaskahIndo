@@ -24,6 +24,7 @@ var bawaan = map[string]*parser.Fungsi{
 	"perbarui":      buat("perbarui", ""),
 	"tulis_file":    buat("tulis_file", "", "teks", "teks"),
 	"tambah_file":   buat("tambah_file", "", "teks", "teks"),
+	"pisah":         buat("pisah", "daftar teks", "teks", "teks"),
 	"baca_file":     buat("baca_file", "teks", "teks"),
 	"baca_baris":    buat("baca_baris", "daftar teks", "teks"),
 	"ada_file":      buat("ada_file", "logika", "teks"),

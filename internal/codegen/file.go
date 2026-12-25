@@ -52,6 +52,22 @@ static NskDaftar *nsk_baca_baris(const char *nama) {
     free(s);
     return d;
 }
+static NskDaftar *nsk_pisah(const char *s, const char *pemisah) {
+    size_t l = strlen(pemisah);
+    if (!l) { fputs("pisah: pemisah tidak boleh kosong\n", stderr); exit(1); }
+    NskDaftar *d = nsk_baru();
+    for (;;) {
+        const char *q = strstr(s, pemisah);
+        size_t isi = q ? (size_t)(q - s) : strlen(s);
+        char *bagian = malloc(isi + 1);
+        if (!bagian) exit(1);
+        memcpy(bagian, s, isi);
+        bagian[isi] = '\0';
+        nsk_tambahkan_t(d, bagian);
+        if (!q) return d;
+        s = q + l;
+    }
+}
 static void nsk_bukan_angka(const char *s) {
     fprintf(stderr, "\"%s\" bukan angka yang benar\n", s);
     exit(1);
