@@ -1,0 +1,4 @@
+pakai hitung
+
+fungsi utama():
+    tampilkan luas(5, 3)

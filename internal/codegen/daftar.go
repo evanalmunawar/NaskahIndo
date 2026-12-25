@@ -18,6 +18,7 @@ static NskDaftar *nsk_baru(void) {
     return d;
 }
 static void nsk_sisip(NskDaftar *d, NskNilai x) {
+    nsk_ada(d);
     if (d->n == d->muat) {
         d->muat = d->muat ? d->muat * 2 : 8;
         d->isi = realloc(d->isi, (size_t)d->muat * sizeof *d->isi);
@@ -30,8 +31,9 @@ static void nsk_tambahkan_d(NskDaftar *d, double x) { nsk_sisip(d, (NskNilai){.d
 static void nsk_tambahkan_t(NskDaftar *d, const char *x) { nsk_sisip(d, (NskNilai){.t = x}); }
 static void nsk_tambahkan_l(NskDaftar *d, int x) { nsk_sisip(d, (NskNilai){.l = x}); }
 static void nsk_tambahkan_p(NskDaftar *d, void *x) { nsk_sisip(d, (NskNilai){.p = x}); }
-static int64_t nsk_panjang(NskDaftar *d) { return d->n; }
+static int64_t nsk_panjang(NskDaftar *d) { nsk_ada(d); return d->n; }
 static NskNilai *nsk_ambil(NskDaftar *d, int64_t i, int baris) {
+    nsk_ada(d);
     if (i < 0 || i >= d->n) {
         fprintf(stderr, "baris %d: nomor %" PRId64 " di luar daftar (panjang %" PRId64 ")\n", baris, i, d->n);
         exit(1);
@@ -39,11 +41,13 @@ static NskNilai *nsk_ambil(NskDaftar *d, int64_t i, int baris) {
     return &d->isi[i];
 }
 static void nsk_tulis_daftar(NskDaftar *d, char jenis, int baris) {
+    nsk_ada(d);
     putchar('[');
     for (int64_t i = 0; i < d->n; i++) {
         if (i) fputs(", ", stdout);
         NskNilai x = d->isi[i];
         if (jenis == 'a') nsk_tulis_angka(x.a);
+        else if (jenis == 'g') nsk_tulis_tanggal(x.a);
         else if (jenis == 'd') nsk_tulis_desimal(x.d, baris);
         else if (jenis == 't') printf("\"%s\"", x.t);
         else fputs(x.l ? "benar" : "salah", stdout);
@@ -54,7 +58,7 @@ static void nsk_tulis_daftar(NskDaftar *d, char jenis, int baris) {
 
 // kolom memilih anggota NskNilai untuk suatu tipe.
 func kolom(tipe string) string {
-	if k, ada := map[string]string{"angka": "a", "desimal": "d", "teks": "t", "logika": "l"}[tipe]; ada {
+	if k, ada := map[string]string{"angka": "a", "desimal": "d", "teks": "t", "logika": "l", "tanggal": "a"}[tipe]; ada {
 		return k
 	}
 	return "p" // struktur
@@ -67,7 +71,7 @@ func tipeC(tipe string) string {
 	if strings.HasPrefix(tipe, "daftar ") {
 		return "NskDaftar *"
 	}
-	if c, ada := map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int"}[tipe]; ada {
+	if c, ada := map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int", "tanggal": "int64_t"}[tipe]; ada {
 		return c
 	}
 	return namaStruktur(tipe) + " *"
@@ -83,4 +87,12 @@ func literal(e *parser.Ekspresi) string {
 	}
 	b.WriteString(n + "; })")
 	return b.String()
+}
+
+// jenisCetak memberi kode isi daftar untuk nsk_tulis_daftar.
+func jenisCetak(tipe string) string {
+	if tipe == "tanggal" {
+		return "g"
+	}
+	return kolom(tipe)
 }

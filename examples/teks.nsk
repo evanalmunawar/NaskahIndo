@@ -1,0 +1,7 @@
+fungsi utama():
+    nama = "Budi"
+    harga = 2.500.000
+    tampilkan "Halo, " + nama
+    tampilkan "Total: " + rupiah(harga)
+    tampilkan uang(150, "USD")
+    tampilkan uang(99,9, "EUR")

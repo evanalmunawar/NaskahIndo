@@ -7,7 +7,9 @@ import (
 	"naskahindo/internal/parser"
 )
 
-func dasar(t string) bool { return t == "angka" || t == "desimal" || t == "teks" || t == "logika" }
+func dasar(t string) bool {
+	return t == "angka" || t == "desimal" || t == "teks" || t == "logika" || t == "tanggal"
+}
 
 // cekTipe memastikan nama tipe dikenal.
 func (v *pemeriksa) cekTipe(t string, baris int) error {

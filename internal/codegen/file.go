@@ -1,0 +1,74 @@
+package codegen
+
+// fileC berisi kode C untuk baca-tulis file dan mengubah teks jadi angka.
+const fileC = `
+static void nsk_gagal_file(const char *aksi, const char *nama) {
+    fprintf(stderr, "gagal %s file \"%s\": %s\n", aksi, nama, strerror(errno));
+    exit(1);
+}
+static void nsk_simpan(const char *nama, const char *isi, const char *mode) {
+    FILE *f = fopen(nama, mode);
+    if (!f) nsk_gagal_file("menulis", nama);
+    int gagal = fputs(isi, f) == EOF;
+    if (fclose(f) != 0 || gagal) nsk_gagal_file("menulis", nama);
+}
+static void nsk_tulis_file(const char *nama, const char *isi) { nsk_simpan(nama, isi, "w"); }
+static void nsk_tambah_file(const char *nama, const char *isi) { nsk_simpan(nama, isi, "a"); }
+static int nsk_ada_file(const char *nama) {
+    FILE *f = fopen(nama, "r");
+    if (f) fclose(f);
+    return f != NULL;
+}
+static const char *nsk_baca_file(const char *nama) {
+    FILE *f = fopen(nama, "r");
+    if (!f) nsk_gagal_file("membuka", nama);
+    size_t n = 0, muat = 4096;
+    char *s = malloc(muat);
+    for (;;) {
+        if (!s) { fputs("memori habis\n", stderr); exit(1); }
+        n += fread(s + n, 1, muat - n - 1, f);
+        if (n < muat - 1) break;
+        muat *= 2;
+        s = realloc(s, muat);
+    }
+    if (ferror(f)) nsk_gagal_file("membaca", nama);
+    fclose(f);
+    s[n] = '\0';
+    return s;
+}
+static NskDaftar *nsk_baca_baris(const char *nama) {
+    char *s = (char *)nsk_baca_file(nama);
+    NskDaftar *d = nsk_baru();
+    for (char *p = s; *p;) {
+        size_t l = strcspn(p, "\n"), isi = l;
+        if (isi && p[isi - 1] == '\r') isi--;
+        char *baris = malloc(isi + 1);
+        if (!baris) exit(1);
+        memcpy(baris, p, isi);
+        baris[isi] = '\0';
+        nsk_tambahkan_t(d, baris);
+        p += l + (p[l] == '\n');
+    }
+    free(s);
+    return d;
+}
+static void nsk_bukan_angka(const char *s) {
+    fprintf(stderr, "\"%s\" bukan angka yang benar\n", s);
+    exit(1);
+}
+static int64_t nsk_angka(const char *s) {
+    char h[1024];
+    if (strlen(s) >= sizeof h || !nsk_baca(s, h, 0)) nsk_bukan_angka(s);
+    errno = 0;
+    long long x = strtoll(h, NULL, 10);
+    if (errno) nsk_bukan_angka(s);
+    return x;
+}
+static double nsk_desimal(const char *s) {
+    char h[1024];
+    if (strlen(s) >= sizeof h || !nsk_baca(s, h, 1)) nsk_bukan_angka(s);
+    double x = strtod(h, NULL);
+    if (!isfinite(x)) nsk_bukan_angka(s);
+    return x;
+}
+`

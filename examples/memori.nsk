@@ -1,0 +1,11 @@
+struktur Pemain:
+    nama: teks
+    skor: angka
+
+fungsi utama():
+    p = Pemain("Budi", 80)
+    tunda bebaskan(p)
+
+    nilai = [p.skor, 90]
+    tampilkan nilai
+    bebaskan(nilai)

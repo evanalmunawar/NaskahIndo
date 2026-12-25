@@ -1,0 +1,2 @@
+fungsi luas(panjang_sisi: angka, lebar: angka) -> angka:
+    hasil panjang_sisi * lebar

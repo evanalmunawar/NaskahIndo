@@ -101,13 +101,23 @@ func Pindai(sumber string) ([]Token, error) {
 				tambah(Angka, strings.ReplaceAll(strings.ReplaceAll(tulisan, ".", ""), ",", "."))
 			case c == '"':
 				p++
+				var isiTeks []rune
 				for p < len(r) && r[p] != '"' {
+					// \n baris baru, \t tab, \" kutip, \\ garis miring. Lainnya apa adanya.
+					if r[p] == '\\' && p+1 < len(r) {
+						if g, ada := map[rune]rune{'n': '\n', 't': '\t', '"': '"', '\\': '\\'}[r[p+1]]; ada {
+							isiTeks = append(isiTeks, g)
+							p += 2
+							continue
+						}
+					}
+					isiTeks = append(isiTeks, r[p])
 					p++
 				}
 				if p == len(r) {
 					return nil, fmt.Errorf("baris %d: teks belum ditutup dengan tanda kutip", no)
 				}
-				tambah(Teks, string(r[awal+1:p]))
+				tambah(Teks, string(isiTeks))
 				p++
 			default:
 				if p+1 < len(r) {

@@ -1,0 +1,9 @@
+fungsi utama():
+    lahir = tanggal(17, 8, 2009)
+    tampilkan lahir
+    tampilkan format(lahir, "HH/BB/TTTT")
+    tampilkan "Hari ini:"
+    tampilkan sekarang()
+    tampilkan "Selisih hari:"
+    tampilkan selisih_hari(lahir, sekarang())
+    tampilkan rupiah(2.500.000)

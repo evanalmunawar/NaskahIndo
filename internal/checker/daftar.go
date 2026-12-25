@@ -58,7 +58,7 @@ func (v *pemeriksa) bawaanDaftar(e *parser.Ekspresi) error {
 		}
 	}
 	d := e.Arg[0].Tipe
-	if !adalahDaftar(d) {
+	if !adalahDaftar(d) && !(e.Isi == "panjang" && d == "teks") {
 		return fmt.Errorf("baris %d: %q hanya untuk daftar", e.Baris, e.Isi)
 	}
 	e.Nomor, e.Tipe = -1, "angka"

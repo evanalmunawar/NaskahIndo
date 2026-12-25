@@ -1,0 +1,9 @@
+fungsi utama():
+    berkas = "catatan.txt"
+    catatan = tanya_teks("Tulis catatan: ")
+    tambah_file(berkas, catatan + "\n")
+
+    tampilkan "Semua catatan:"
+    semua = baca_baris(berkas)
+    ulangi i dari 0 sampai panjang(semua) - 1:
+        tampilkan teks(i + 1) + ". " + semua[i]
