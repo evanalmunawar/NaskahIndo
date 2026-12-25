@@ -97,6 +97,10 @@ func Hasilkan(p *parser.Program) string {
 		b.WriteString(TandaGrafis)
 	}
 	b.WriteString(awal)
+	for _, l := range p.Pustaka {
+		fmt.Fprintf(&b, "#include <%s>\n", l.Header)
+	}
+	b.WriteString(pustakaC)
 	b.WriteString(memoriC)
 	b.WriteString(tanggalC)
 	b.WriteString(teksC)
@@ -248,6 +252,9 @@ func ekspresi(e *parser.Ekspresi) string {
 		if e.Nomor < 0 {
 			fungsi = "nsk_" + e.Isi // fungsi bawaan
 		}
+		if e.Nomor == -2 {
+			fungsi = e.Isi // fungsi C
+		}
 		if e.Isi == "tambahkan" {
 			fungsi += "_" + kolom(unsur(e.Arg[0].Tipe))
 		}
@@ -258,6 +265,9 @@ func ekspresi(e *parser.Ekspresi) string {
 			fungsi = "nsk_panjang_teks"
 		}
 		panggil := fungsi + "(" + strings.Join(nama, ", ") + ")"
+		if e.Nomor == -2 {
+			panggil = hasilC(e.Tipe, panggil)
+		}
 		if len(nama) == 0 {
 			return panggil
 		}

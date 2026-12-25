@@ -20,6 +20,7 @@ type pemeriksa struct {
 	nama     map[string]variabel
 	jumlah   int // banyak variabel di seluruh program
 	fungsi   map[string]int
+	luar     map[string]*parser.Fungsi // fungsi dari pustaka C
 	daftar   []*parser.Fungsi
 	kini     *parser.Fungsi // fungsi yang sedang diperiksa
 }
@@ -44,6 +45,9 @@ func Periksa(p *parser.Program) error {
 			return fmt.Errorf("baris %d: %q sudah dipakai fungsi bawaan", f.Baris, f.Nama)
 		}
 		v.fungsi[f.Nama] = i
+	}
+	if err := v.daftarPustaka(p); err != nil {
+		return err
 	}
 	i, ada := v.fungsi["utama"]
 	if !ada || len(p.Fungsi[i].Param) > 0 || p.Fungsi[i].Hasil != "" {
@@ -112,6 +116,9 @@ func (v *pemeriksa) panggil(e *parser.Ekspresi) error {
 		v.program.Grafis = true
 	}
 	f, i := bawaan[e.Isi], -1
+	if x := v.luar[e.Isi]; x != nil {
+		f, i = x, -2 // -2 menandai fungsi C
+	}
 	if f == nil {
 		n, ada := v.fungsi[e.Isi]
 		if !ada {

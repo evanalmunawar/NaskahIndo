@@ -48,6 +48,10 @@ func gabungModul(utama *parser.Program, folder, berkasUtama string, sumberModul 
 			}
 			f.Berkas = nama
 		}
+		for _, l := range m.Pustaka {
+			l.Berkas = nama
+		}
+		utama.Pustaka = append(utama.Pustaka, m.Pustaka...)
 		utama.Fungsi = append(utama.Fungsi, m.Fungsi...)
 		utama.Struktur = append(utama.Struktur, m.Struktur...)
 		antre = append(antre, m.Pakai...)

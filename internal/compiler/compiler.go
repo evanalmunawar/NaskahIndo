@@ -16,14 +16,20 @@ import (
 
 // KeC menerjemahkan kode NaskahIndo (tanpa modul) menjadi kode C.
 func KeC(sumber string) (string, error) {
+	_, kode, err := terjemahkan(sumber)
+	return kode, err
+}
+
+func terjemahkan(sumber string) (*parser.Program, string, error) {
 	program, err := urai(sumber)
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
 	if len(program.Pakai) > 0 {
-		return "", errors.New("'pakai' hanya bisa dikompilasi dari file")
+		return nil, "", errors.New("'pakai' hanya bisa dikompilasi dari file")
 	}
-	return selesaikan(program, map[string]string{"": sumber})
+	kode, err := selesaikan(program, map[string]string{"": sumber})
+	return program, kode, err
 }
 
 // selesaikan memeriksa tipe lalu membuat kode C. sumber berisi kode tiap file;
@@ -41,11 +47,11 @@ func selesaikan(program *parser.Program, sumber map[string]string) (string, erro
 
 // Bangun membuat executable dari kode sumber tanpa modul.
 func Bangun(sumber, keluaran string) error {
-	kode, err := KeC(sumber)
+	program, kode, err := terjemahkan(sumber)
 	if err != nil {
 		return err
 	}
-	return kompilasiC(kode, keluaran)
+	return kompilasiC(kode, keluaran, program.Pustaka)
 }
 
 // BangunBerkas membuat executable dari file beserta modulnya.
@@ -66,15 +72,18 @@ func BangunBerkas(berkas, keluaran string) error {
 	if err != nil {
 		return err
 	}
-	return kompilasiC(kode, keluaran)
+	return kompilasiC(kode, keluaran, program.Pustaka)
 }
 
-func kompilasiC(kode, keluaran string) error {
+func kompilasiC(kode, keluaran string, luar []*parser.Pustaka) error {
 	cc, err := cariCC()
 	if err != nil {
 		return err
 	}
-	argumen := []string{"-std=gnu11", "-O2", "-fwrapv", "-o", keluaran}
+	// Deklarasi pustaka yang tidak cocok dengan header harus gagal, bukan ditebak C.
+	argumen := []string{"-std=gnu11", "-O2", "-fwrapv",
+		"-Werror=implicit-function-declaration", "-Werror=int-conversion", "-Werror=incompatible-pointer-types",
+		"-o", keluaran}
 	var pustaka []string
 	if strings.HasPrefix(kode, codegen.TandaGrafis) {
 		hasil, err := exec.Command("sdl2-config", "--cflags", "--libs").Output()
@@ -82,6 +91,11 @@ func kompilasiC(kode, keluaran string) error {
 			return errors.New("SDL2 belum terpasang, jalankan: sudo apt install libsdl2-dev")
 		}
 		pustaka = strings.Fields(string(hasil))
+	}
+	for _, l := range luar {
+		if l.Tautan != "" {
+			pustaka = append(pustaka, "-l"+l.Tautan)
+		}
 	}
 	argumen = append(argumen, "-x", "c", "-", "-x", "none")
 	argumen = append(argumen, pustaka...)

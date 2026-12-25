@@ -1,0 +1,14 @@
+# Memanggil fungsi dari pustaka C.
+pustaka "math.h":
+    fungsi sqrt(x: desimal) -> desimal
+
+pustaka "unistd.h":
+    fungsi sleep(detik: angka)
+
+fungsi akar(x: desimal) -> desimal:
+    hasil sqrt(x)
+
+fungsi utama():
+    tampilkan akar(16)
+    sleep(1)
+    tampilkan "selesai"

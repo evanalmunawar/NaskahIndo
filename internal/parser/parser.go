@@ -48,6 +48,15 @@ type Fungsi struct {
 	Baris  int
 }
 
+// Pustaka adalah daftar fungsi C dari satu file header.
+type Pustaka struct {
+	Berkas string // nama file modul, kosong untuk file utama
+	Header string
+	Tautan string // nama untuk -l, boleh kosong
+	Fungsi []*Fungsi
+	Baris  int
+}
+
 // Struktur adalah definisi data bentukan.
 type Struktur struct {
 	Nama  string
@@ -61,6 +70,7 @@ type Program struct {
 	Pakai    []string // nama modul
 	Struktur []*Struktur
 	Fungsi   []*Fungsi
+	Pustaka  []*Pustaka
 }
 
 type parser struct {
@@ -102,6 +112,14 @@ func Urai(token []lexer.Token) (*Program, error) {
 			prog.Pakai = append(prog.Pakai, nama.Isi)
 			continue
 		}
+		if p.adalah("pustaka") {
+			l, err := p.pustaka()
+			if err != nil {
+				return nil, err
+			}
+			prog.Pustaka = append(prog.Pustaka, l)
+			continue
+		}
 		if p.adalah("struktur") {
 			s, err := p.struktur()
 			if err != nil {
@@ -120,6 +138,16 @@ func Urai(token []lexer.Token) (*Program, error) {
 }
 
 func (p *parser) fungsi() (*Fungsi, error) {
+	f, err := p.kepala()
+	if err != nil {
+		return nil, err
+	}
+	f.Isi, err = p.blok()
+	return f, err
+}
+
+// kepala membaca "fungsi nama(...) -> tipe" tanpa isinya.
+func (p *parser) kepala() (*Fungsi, error) {
 	if !p.adalah("fungsi") {
 		return nil, p.salah("di luar fungsi hanya boleh ada definisi 'fungsi'")
 	}
@@ -155,8 +183,43 @@ func (p *parser) fungsi() (*Fungsi, error) {
 			return nil, err
 		}
 	}
-	f.Isi, err = p.blok()
-	return f, err
+	return f, nil
+}
+
+// pustaka membaca: pustaka "header.h" [tautkan "nama"]: lalu deklarasi fungsi.
+func (p *parser) pustaka() (*Pustaka, error) {
+	bentuk := `bentuknya pustaka "math.h": atau pustaka "zlib.h" tautkan "z":`
+	l := &Pustaka{Baris: p.maju().Baris}
+	if p.lihat().Jenis != lexer.Teks {
+		return nil, p.salah(bentuk)
+	}
+	l.Header = p.maju().Isi
+	if p.adalah("tautkan") {
+		p.maju()
+		if p.lihat().Jenis != lexer.Teks || p.lihat().Isi == "" {
+			return nil, p.salah(bentuk)
+		}
+		l.Tautan = p.maju().Isi
+	}
+	if !p.adalah(":") {
+		return nil, p.salah("diharapkan ':'")
+	}
+	p.maju()
+	if p.maju().Jenis != lexer.BarisBaru || p.maju().Jenis != lexer.Masuk {
+		return nil, p.salah("isi pustaka harus menjorok ke dalam")
+	}
+	for p.lihat().Jenis != lexer.Keluar {
+		f, err := p.kepala()
+		if err != nil {
+			return nil, err
+		}
+		if p.maju().Jenis != lexer.BarisBaru {
+			return nil, p.salah("fungsi pustaka ditulis satu baris, tanpa isi")
+		}
+		l.Fungsi = append(l.Fungsi, f)
+	}
+	p.maju()
+	return l, nil
 }
 
 func (p *parser) tipe() (string, error) {
