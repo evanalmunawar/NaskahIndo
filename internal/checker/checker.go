@@ -19,6 +19,7 @@ type pemeriksa struct {
 	struktur map[string]*parser.Struktur
 	nama     map[string]variabel
 	jumlah   int // banyak variabel di seluruh program
+	batas    int // variabel bernomor di bawah ini ada di luar blok 'sementara'
 	fungsi   map[string]int
 	luar     map[string]*parser.Fungsi // fungsi dari pustaka C
 	daftar   []*parser.Fungsi
@@ -82,7 +83,8 @@ func Periksa(p *parser.Program) error {
 // pastiHasil benar bila semua jalur di blok berakhir dengan 'hasil'.
 func pastiHasil(daftar []*parser.Perintah) bool {
 	for _, c := range daftar {
-		if c.Jenis == "hasil" || c.Jenis == "jika" && pastiHasil(c.Maka) && pastiHasil(c.Lain) {
+		if c.Jenis == "hasil" || c.Jenis == "jika" && pastiHasil(c.Maka) && pastiHasil(c.Lain) ||
+			c.Jenis == "sementara" && pastiHasil(c.Maka) {
 			return true
 		}
 	}
@@ -147,6 +149,16 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 	defer func() { v.nama = luar }()
 
 	for _, c := range daftar {
+		if c.Jenis == "sementara" {
+			lama := v.batas
+			v.batas = v.jumlah
+			err := v.blok(c.Maka)
+			v.batas = lama
+			if err != nil {
+				return err
+			}
+			continue
+		}
 		if c.Jenis == "isi_bagian" {
 			if err := v.periksa(c.Target); err != nil {
 				return err
@@ -234,6 +246,7 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 				return fmt.Errorf("baris %d: variabel %q bertipe %s, tidak bisa diisi %s", c.Nilai.Baris, c.Nama, lama.tipe, c.Nilai.Tipe)
 			}
 			c.Nomor = lama.nomor
+			c.Keluar = lama.tipe == "teks" && lama.nomor < v.batas
 		}
 	}
 	return nil

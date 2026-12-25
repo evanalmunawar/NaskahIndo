@@ -35,7 +35,7 @@ var polaAngka = regexp.MustCompile(`^([0-9]+|[1-9][0-9]{0,2}(\.[0-9]{3})+)(,[0-9
 func angka(c rune) bool { return c >= '0' && c <= '9' }
 
 func init() {
-	for _, k := range strings.Fields("fungsi hasil struktur tampilkan jika atau lainnya ulangi dari sampai selama dan bukan benar salah kosong tunda pakai pustaka tautkan") {
+	for _, k := range strings.Fields("fungsi hasil struktur tampilkan jika atau lainnya ulangi dari sampai selama dan bukan benar salah kosong tunda pakai pustaka tautkan sementara") {
 		kataKunci[k] = true
 	}
 }

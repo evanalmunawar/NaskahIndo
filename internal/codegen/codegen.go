@@ -102,6 +102,7 @@ func Hasilkan(p *parser.Program) string {
 	}
 	b.WriteString(pustakaC)
 	b.WriteString(memoriC)
+	b.WriteString(sementaraC)
 	b.WriteString(tanggalC)
 	b.WriteString(teksC)
 	b.WriteString(daftarC)
@@ -148,6 +149,8 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 	for _, c := range daftar {
 		e := c.Nilai
 		switch {
+		case c.Jenis == "sementara":
+			sementara(b, c)
 		case c.Jenis == "jika":
 			fmt.Fprintf(b, "    if (%s) {\n", ekspresi(e))
 			blok(b, c.Maka)
@@ -158,6 +161,9 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			bebaskan(b, c)
 		case c.Jenis == "panggil":
 			fmt.Fprintf(b, "    %s;\n", ekspresi(e))
+		case c.Jenis == "hasil" && e.Tipe == "teks" && blokLuar != "":
+			// Hasil disalin dulu, lalu diserahkan ke blok milik pemanggil.
+			fmt.Fprintf(b, "    return %s.bawa = nsk_awet(%s);\n", blokLuar, ekspresi(e))
 		case c.Jenis == "hasil":
 			fmt.Fprintf(b, "    return %s;\n", ekspresi(e))
 		case c.Jenis == "selama":
@@ -177,10 +183,14 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			if c.Baru {
 				jenis = tipeC(e.Tipe) + " "
 			}
-			fmt.Fprintf(b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, ekspresi(e))
+			nilai := ekspresi(e)
+			if c.Keluar {
+				nilai = awet(e)
+			}
+			fmt.Fprintf(b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, nilai)
 		case c.Jenis == "isi_bagian":
 			t := c.Target
-			fmt.Fprintf(b, "    { %s nsk_n = %s; ", tipeC(t.Tipe), ekspresi(e))
+			fmt.Fprintf(b, "    { %s nsk_n = %s; ", tipeC(t.Tipe), awet(e))
 			if t.Op == "anggota" {
 				fmt.Fprintf(b, "%s = nsk_n; }\n", anggotaC(t))
 			} else {
@@ -245,7 +255,11 @@ func ekspresi(e *parser.Ekspresi) string {
 		var nama []string
 		for i, a := range e.Arg {
 			n := fmt.Sprintf("nsk_t%d_%p", i, a)
-			fmt.Fprintf(&simpan, "%s %s = %s; ", tipeC(a.Tipe), n, ekspresi(a))
+			nilai := ekspresi(a)
+			if e.Isi == "tambahkan" && i == 1 {
+				nilai = awet(a)
+			}
+			fmt.Fprintf(&simpan, "%s %s = %s; ", tipeC(a.Tipe), n, nilai)
 			nama = append(nama, n)
 		}
 		fungsi := fmt.Sprintf("nsk_f%d", e.Nomor)
@@ -268,6 +282,9 @@ func ekspresi(e *parser.Ekspresi) string {
 		if e.Nomor == -2 {
 			panggil = hasilC(e.Tipe, panggil)
 		}
+		if teksBaru(e) {
+			panggil = "nsk_catat(" + panggil + ")"
+		}
 		if len(nama) == 0 {
 			return panggil
 		}
@@ -289,7 +306,7 @@ func operasi(e *parser.Ekspresi, a, b string) string {
 	switch e.Op {
 	case "+":
 		if e.Tipe == "teks" {
-			return "nsk_gabung(" + a + ", " + b + ")"
+			return "nsk_catat(nsk_gabung(" + a + ", " + b + "))"
 		}
 	case "indeks":
 		x := fmt.Sprintf("nsk_ambil(%s, %s, %d)->%s", a, b, e.Baris, kolom(e.Tipe))

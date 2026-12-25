@@ -30,6 +30,7 @@ type Perintah struct {
 	Lain   []*Perintah
 	Nomor  int  // nomor variabel, diisi oleh checker
 	Baru   bool // variabel pertama kali dibuat, diisi oleh checker
+	Keluar bool // teks disimpan ke variabel di luar blok 'sementara', diisi oleh checker
 }
 
 // Param adalah satu parameter fungsi.
@@ -297,6 +298,14 @@ func (p *parser) perintah() (*Perintah, error) {
 		}
 		c.Tunda = true
 		return c, nil
+	}
+	if p.adalah("sementara") {
+		p.maju()
+		isi, err := p.blok()
+		if err != nil {
+			return nil, err
+		}
+		return &Perintah{Jenis: "sementara", Maka: isi}, nil
 	}
 	if p.adalah("jika") {
 		p.maju()

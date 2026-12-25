@@ -83,7 +83,7 @@ func literal(e *parser.Ekspresi) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "({ NskDaftar *%s = nsk_baru(); ", n)
 	for _, a := range e.Arg {
-		fmt.Fprintf(&b, "nsk_tambahkan_%s(%s, %s); ", kolom(unsur(e.Tipe)), n, ekspresi(a))
+		fmt.Fprintf(&b, "nsk_tambahkan_%s(%s, %s); ", kolom(unsur(e.Tipe)), n, awet(a))
 	}
 	b.WriteString(n + "; })")
 	return b.String()

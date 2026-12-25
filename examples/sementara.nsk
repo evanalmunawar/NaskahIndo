@@ -1,0 +1,9 @@
+# Teks yang dibuat di dalam 'sementara' dibebaskan saat blok selesai.
+fungsi utama():
+    terakhir = ""
+    ulangi i dari 1 sampai 5000000:
+        sementara:
+            baris = "skor: " + teks(i)
+            jika i == 5000000:
+                terakhir = baris
+    tampilkan terakhir

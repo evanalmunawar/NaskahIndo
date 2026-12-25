@@ -30,7 +30,7 @@ func buat(e *parser.Ekspresi, isi []string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "({ %s *%s = calloc(1, sizeof *%s); if (!%s) exit(1); ", namaStruktur(e.Tipe), n, n, n)
 	for i, a := range e.Arg {
-		fmt.Fprintf(&b, "%s->%s = %s; ", n, isi[i], ekspresi(a))
+		fmt.Fprintf(&b, "%s->%s = %s; ", n, isi[i], awet(a))
 	}
 	b.WriteString(n + "; })")
 	return b.String()
