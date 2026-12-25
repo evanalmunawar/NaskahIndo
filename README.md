@@ -4,7 +4,7 @@
 
 Bahasa pemrograman bersintaks bahasa Indonesia untuk system programming dan general-purpose. File `.nsk` dikompilasi oleh `naskah` menjadi native executable (lewat kode C).
 
-**Status:** tahap awal. Sudah bisa mengompilasi variabel, `jika`, perulangan, fungsi, input keyboard, daftar, struktur, `bebaskan`/`tunda`, tanggal, teks, mata uang, file, modul, grafis 2D, `tampilkan`, dan hitungan di dalam `fungsi utama()`.
+**Status:** tahap awal. Sudah bisa mengompilasi variabel, `jika`, perulangan, fungsi, input keyboard, daftar, struktur, `kosong`, `bebaskan`/`tunda`, tanggal, teks, mata uang, file, modul, grafis 2D, `tampilkan`, dan hitungan di dalam `fungsi utama()`.
 
 ## Contoh
 ```

@@ -71,7 +71,7 @@ func tipeC(tipe string) string {
 	if strings.HasPrefix(tipe, "daftar ") {
 		return "NskDaftar *"
 	}
-	if c, ada := map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int", "tanggal": "int64_t"}[tipe]; ada {
+	if c, ada := map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int", "tanggal": "int64_t", "kosong": "void *"}[tipe]; ada {
 		return c
 	}
 	return namaStruktur(tipe) + " *"

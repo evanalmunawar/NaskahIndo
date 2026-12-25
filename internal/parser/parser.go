@@ -519,6 +519,9 @@ func (p *parser) atom() (*Ekspresi, error) {
 	case p.adalah("benar"), p.adalah("salah"):
 		p.maju()
 		return &Ekspresi{Op: "logika", Isi: t.Isi, Baris: t.Baris}, nil
+	case p.adalah("kosong"):
+		p.maju()
+		return &Ekspresi{Op: "nihil", Baris: t.Baris}, nil
 	case p.adalah("["):
 		p.maju()
 		isi, err := p.deret("]")

@@ -451,3 +451,51 @@ func TestGrafis(t *testing.T) {
 		t.Fatalf("dapat %q, %v", keluaran, err)
 	}
 }
+
+func TestKosong(t *testing.T) {
+	kepala := "struktur Simpul:\n    nilai: angka\n    lanjut: Simpul\n\n"
+	jalankan := func(isi string) (string, error) {
+		program := filepath.Join(t.TempDir(), "kosong.exe")
+		if err := Bangun(kepala+isi, program); err != nil {
+			return "", err
+		}
+		keluaran, err := exec.Command(program).CombinedOutput()
+		return string(keluaran), err
+	}
+
+	keluaran, err := jalankan(`fungsi cari() -> Simpul:
+    hasil kosong
+
+fungsi utama():
+    p = Simpul(10, Simpul(20, kosong))
+    selama p != kosong:
+        tampilkan p.nilai
+        p = p.lanjut
+    tampilkan cari() == kosong
+    p = Simpul(1, kosong)
+    p.lanjut = kosong
+    tampilkan kosong != p
+`)
+	if err != nil || keluaran != "10\n20\nbenar\nbenar\n" {
+		t.Fatalf("dapat %q, %v", keluaran, err)
+	}
+
+	keluaran, err = jalankan("fungsi utama():\n    p = Simpul(1, kosong)\n    tampilkan p.lanjut.nilai\n")
+	if err == nil || !strings.Contains(keluaran, "baris 7: struktur ini kosong") {
+		t.Fatalf("dapat %q, %v", keluaran, err)
+	}
+
+	for _, isi := range []string{
+		"x = kosong",
+		"x = 1\n    x = kosong",
+		"x = [kosong]",
+		"tampilkan kosong",
+		"tampilkan kosong == kosong",
+		"tampilkan 1 == kosong",
+		"p = Simpul(kosong, kosong)",
+	} {
+		if _, err := jalankan("fungsi utama():\n    " + isi + "\n"); err == nil {
+			t.Fatalf("harusnya ditolak: %s", isi)
+		}
+	}
+}

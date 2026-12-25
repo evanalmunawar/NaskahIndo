@@ -1,0 +1,13 @@
+# Linked list: tiap simpul menunjuk ke simpul berikutnya.
+struktur Simpul:
+    nama: teks
+    lanjut: Simpul
+
+fungsi utama():
+    antrean = Simpul("Ani", Simpul("Budi", Simpul("Citra", kosong)))
+
+    selama antrean != kosong:
+        tampilkan antrean.nama
+        depan = antrean
+        antrean = antrean.lanjut
+        bebaskan(depan)

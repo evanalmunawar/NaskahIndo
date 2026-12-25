@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Nilai `kosong` untuk struktur, sehingga bisa membuat linked list.
 - Grafis 2D dengan SDL2.
 - Modul dengan `pakai`.
 - Baca-tulis file, `angka`, `desimal`, dan karakter khusus dalam teks.

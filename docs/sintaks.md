@@ -11,6 +11,7 @@
 - Fungsi bawaan: `tanya_teks`, `tanya_angka`, `tanya_desimal`, `acak(dari, sampai)`.
 - Daftar: `[1, 2, 3]`, kosong `daftar(angka)`, ambil `d[0]` (mulai dari 0), `tambahkan(d, x)`, `panjang(d)`. Tipe parameter: `daftar angka`.
 - Struktur: `struktur Pemain:` berisi `nama: tipe`. Buat dengan `Pemain("Budi", 80)`, akses dengan `p.nama`.
+- Kosong: `kosong` berarti tidak menunjuk ke struktur mana pun. Hanya untuk tipe struktur; bisa dipakai saat mengisi, mengirim, mengembalikan, dan membandingkan dengan `==` atau `!=`.
 - Memori: `bebaskan(x)` untuk daftar dan struktur. `tunda bebaskan(x)` menjalankannya saat blok selesai. Isi di dalamnya tidak ikut dibebaskan.
 - Tanggal: `tanggal(hari, bulan, tahun)`, `sekarang()`, `selisih_hari(a, b)`, `format(t, "HH/BB/TTTT")`. Dalam pola, huruf `H`, `B`, `T` selalu dianggap kode. `rupiah(x)` menghasilkan teks.
 - Teks: gabung dengan `+`, ubah nilai lain dengan `teks(x)`, hitung huruf dengan `panjang(s)`.
@@ -20,5 +21,5 @@
 - Modul: `pakai nama` memuat `nama.nsk` dari folder file utama. Semua fungsi dan struktur berbagi satu ruang nama.
 - Grafis (butuh SDL2): `jendela(judul, lebar, tinggi)`, `berjalan()`, `tombol(nama)`, `bersihkan(warna)`, `kotak(x, y, lebar, tinggi, warna)`, `judul(teks)`, `perbarui()`. Warna: hitam, putih, merah, hijau, biru, kuning.
 - Tipe: `angka`, `desimal`, `teks`, `logika`, `daftar`.
-- Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `tunda` `pakai`
+- Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `kosong` `tunda` `pakai`
 - Bawaan memori: `alokasikan`, `bebaskan`.

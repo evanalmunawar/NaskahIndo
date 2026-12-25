@@ -86,7 +86,12 @@ func pastiHasil(daftar []*parser.Perintah) bool {
 }
 
 func muat(wadah, isi string) bool {
-	return wadah == isi || wadah == "desimal" && isi == "angka"
+	return wadah == isi || wadah == "desimal" && isi == "angka" || isi == "kosong" && bisaKosong(wadah)
+}
+
+// bisaKosong benar untuk tipe struktur, satu-satunya yang boleh diisi 'kosong'.
+func bisaKosong(t string) bool {
+	return t != "" && t != "kosong" && !dasar(t) && !adalahDaftar(t)
 }
 
 // panggil memeriksa nama fungsi dan nilai yang dikirim.
@@ -211,11 +216,14 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 		case "isi":
 			lama, ada := v.nama[c.Nama]
 			if !ada {
+				if c.Nilai.Tipe == "kosong" {
+					return fmt.Errorf("baris %d: variabel baru %q tidak bisa langsung diisi 'kosong' karena tipenya belum diketahui", c.Nilai.Baris, c.Nama)
+				}
 				lama = variabel{v.jumlah, c.Nilai.Tipe}
 				v.jumlah++
 				v.nama[c.Nama] = lama
 				c.Baru = true
-			} else if lama.tipe != c.Nilai.Tipe && !(lama.tipe == "desimal" && c.Nilai.Tipe == "angka") {
+			} else if !muat(lama.tipe, c.Nilai.Tipe) {
 				return fmt.Errorf("baris %d: variabel %q bertipe %s, tidak bisa diisi %s", c.Nilai.Baris, c.Nama, lama.tipe, c.Nilai.Tipe)
 			}
 			c.Nomor = lama.nomor
@@ -227,6 +235,8 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 	salah := func(pesan string) error { return fmt.Errorf("baris %d: %s", e.Baris, pesan) }
 	switch e.Op {
+	case "nihil":
+		e.Tipe = "kosong"
 	case "daftar":
 		return v.literal(e)
 	case "indeks":
@@ -302,7 +312,8 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		case "dan", "atau":
 			cocok = a == "logika" && b == "logika"
 		case "==", "!=":
-			cocok = keduanyaBilangan || a == b && dasar(a)
+			cocok = keduanyaBilangan || a == b && dasar(a) ||
+				a == "kosong" && bisaKosong(b) || b == "kosong" && bisaKosong(a)
 		case "<", ">", "<=", ">=":
 			cocok = keduanyaBilangan || a == "tanggal" && b == "tanggal"
 		default:

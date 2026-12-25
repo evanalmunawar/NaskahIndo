@@ -36,7 +36,7 @@ func buat(e *parser.Ekspresi, isi []string) string {
 	return b.String()
 }
 
-// anggotaC mengakses p.nama setelah memastikan p belum dibebaskan.
+// anggotaC mengakses p.nama setelah memastikan p tidak kosong.
 func anggotaC(e *parser.Ekspresi) string {
-	return fmt.Sprintf("((%s)nsk_ada(%s))->%s", tipeC(e.Kiri.Tipe), ekspresi(e.Kiri), namaAnggota(e.Isi))
+	return fmt.Sprintf("((%s)nsk_isi(%s, %d))->%s", tipeC(e.Kiri.Tipe), ekspresi(e.Kiri), e.Baris, namaAnggota(e.Isi))
 }

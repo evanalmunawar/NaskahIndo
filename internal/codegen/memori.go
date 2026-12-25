@@ -16,6 +16,13 @@ static void *nsk_ada(const void *p) {
     }
     return (void *)p;
 }
+static void *nsk_isi(const void *p, int baris) {
+    if (!p) {
+        fprintf(stderr, "baris %d: struktur ini kosong atau sudah dibebaskan\n", baris);
+        exit(1);
+    }
+    return (void *)p;
+}
 /* Dipanggil otomatis oleh 'tunda'. p menunjuk ke alamat variabel. */
 static void nsk_tunda_struktur(void **p) {
     void *isi;

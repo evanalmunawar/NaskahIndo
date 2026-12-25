@@ -203,6 +203,8 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 // pemanggilan fungsi, nilainya disimpan dulu satu per satu dari kiri.
 func ekspresi(e *parser.Ekspresi) string {
 	switch e.Op {
+	case "nihil":
+		return "NULL"
 	case "daftar":
 		return literal(e)
 	case "buat":

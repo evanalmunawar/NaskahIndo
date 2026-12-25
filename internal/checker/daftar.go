@@ -20,6 +20,8 @@ func (v *pemeriksa) literal(e *parser.Ekspresi) error {
 			return err
 		}
 		switch {
+		case isi == "" && a.Tipe == "kosong":
+			return fmt.Errorf("baris %d: isi pertama daftar tidak boleh 'kosong'", e.Baris)
 		case a.Tipe == "" || adalahDaftar(a.Tipe):
 			return fmt.Errorf("baris %d: daftar di dalam daftar belum didukung", e.Baris)
 		case isi == "" || isi == "angka" && a.Tipe == "desimal":
