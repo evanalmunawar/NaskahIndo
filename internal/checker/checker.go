@@ -50,6 +50,14 @@ func Periksa(p *parser.Program) error {
 	if err := v.daftarPustaka(p); err != nil {
 		return err
 	}
+	for _, f := range p.Fungsi {
+		if err := cekPerulangan(f.Isi, false); err != nil {
+			if f.Berkas != "" {
+				return fmt.Errorf("%s: %w", f.Berkas, err)
+			}
+			return err
+		}
+	}
 	i, ada := v.fungsi["utama"]
 	if !ada || len(p.Fungsi[i].Param) > 0 || p.Fungsi[i].Hasil != "" {
 		return fmt.Errorf("program harus punya 'fungsi utama():' tanpa parameter dan hasil")
@@ -98,6 +106,23 @@ func muat(wadah, isi string) bool {
 // bisaKosong benar untuk tipe struktur, satu-satunya yang boleh diisi 'kosong'.
 func bisaKosong(t string) bool {
 	return t != "" && t != "kosong" && !dasar(t) && !adalahDaftar(t)
+}
+
+// cekPerulangan memastikan 'berhenti' dan 'lewati' hanya ada di dalam perulangan.
+func cekPerulangan(daftar []*parser.Perintah, dalam bool) error {
+	for _, c := range daftar {
+		if (c.Jenis == "berhenti" || c.Jenis == "lewati") && !dalam {
+			return fmt.Errorf("baris %d: '%s' hanya bisa dipakai di dalam perulangan", c.Nilai.Baris, c.Jenis)
+		}
+		ulang := dalam || c.Jenis == "selama" || c.Jenis == "ulangi"
+		if err := cekPerulangan(c.Maka, ulang); err != nil {
+			return err
+		}
+		if err := cekPerulangan(c.Lain, dalam); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // panggil memeriksa nama fungsi dan nilai yang dikirim.
@@ -149,6 +174,9 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 	defer func() { v.nama = luar }()
 
 	for _, c := range daftar {
+		if c.Jenis == "berhenti" || c.Jenis == "lewati" {
+			continue // tempatnya sudah diperiksa cekPerulangan
+		}
 		if c.Jenis == "sementara" {
 			lama := v.batas
 			v.batas = v.jumlah

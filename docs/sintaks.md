@@ -7,6 +7,7 @@
 - Percabangan: `jika`, `atau jika`, `lainnya`. Variabel yang dibuat di dalam blok hanya berlaku di blok itu.
 - Perbandingan `== != < > <= >=`, logika `dan atau bukan`, nilai `benar salah`.
 - Perulangan: `ulangi i dari 1 sampai 5:` (angka terakhir ikut) dan `selama syarat:`.
+- Di dalam perulangan, `berhenti` keluar dari perulangan terdalam dan `lewati` lanjut ke putaran berikutnya.
 - Fungsi: `fungsi tambah(a: angka, b: angka) -> angka:` dengan `hasil`. Tanpa `->` berarti tidak mengembalikan nilai.
 - Fungsi bawaan: `tanya_teks`, `tanya_angka`, `tanya_desimal`, `acak(dari, sampai)`.
 - Daftar: `[1, 2, 3]`, kosong `daftar(angka)`, ambil `d[0]` (mulai dari 0), `tambahkan(d, x)`, `panjang(d)`. Tipe parameter: `daftar angka`.
@@ -23,5 +24,5 @@
 - Modul: `pakai nama` memuat `nama.nsk` dari folder file utama. Semua fungsi dan struktur berbagi satu ruang nama.
 - Grafis (butuh SDL2): `jendela(judul, lebar, tinggi)`, `berjalan()`, `tombol(nama)`, `bersihkan(warna)`, `kotak(x, y, lebar, tinggi, warna)`, `judul(teks)`, `perbarui()`. Warna: hitam, putih, merah, hijau, biru, kuning.
 - Tipe: `angka`, `desimal`, `teks`, `logika`, `daftar`.
-- Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `kosong` `tunda` `pakai` `pustaka` `tautkan` `sementara`
+- Kata kunci: `fungsi` `hasil` `struktur` `tampilkan` `jika` `atau` `lainnya` `ulangi` `dari` `sampai` `selama` `dan` `bukan` `benar` `salah` `kosong` `tunda` `pakai` `pustaka` `tautkan` `sementara` `berhenti` `lewati`
 - Bawaan memori: `alokasikan`, `bebaskan`.

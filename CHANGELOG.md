@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- `berhenti` dan `lewati` di dalam perulangan.
 - Blok `sementara` untuk membebaskan teks.
 - Memanggil fungsi C dengan `pustaka` dan `tautkan`.
 - Pesan error menampilkan baris kode, dan menunjuk posisi untuk salah tulis.

@@ -145,10 +145,19 @@ func Hasilkan(p *parser.Program) string {
 	return b.String()
 }
 
+// labelLewati adalah tujuan 'lewati' di perulangan terdalam; kosong berarti cukup 'continue'.
+var labelLewati string
+
 func blok(b *strings.Builder, daftar []*parser.Perintah) {
 	for _, c := range daftar {
 		e := c.Nilai
 		switch {
+		case c.Jenis == "berhenti":
+			b.WriteString("    break;\n")
+		case c.Jenis == "lewati" && labelLewati == "":
+			b.WriteString("    continue;\n")
+		case c.Jenis == "lewati":
+			fmt.Fprintf(b, "    goto %s;\n", labelLewati)
 		case c.Jenis == "sementara":
 			sementara(b, c)
 		case c.Jenis == "jika":
@@ -168,7 +177,10 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			fmt.Fprintf(b, "    return %s;\n", ekspresi(e))
 		case c.Jenis == "selama":
 			fmt.Fprintf(b, "    while (%s) {\n", ekspresi(e))
+			luar := labelLewati
+			labelLewati = ""
 			blok(b, c.Maka)
+			labelLewati = luar
 			b.WriteString("    }\n")
 		case c.Jenis == "ulangi":
 			// Batas dihitung sekali; keluar sebelum pencacah bisa meluap.
@@ -176,7 +188,12 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			fmt.Fprintf(b, "    {\n    int64_t nsk_a%d = %s, nsk_b%d = %s;\n", n, ekspresi(e), n, ekspresi(c.Sampai))
 			fmt.Fprintf(b, "    if (nsk_a%d <= nsk_b%d) for (int64_t nsk_i%d = nsk_a%d;; nsk_i%d++) {\n", n, n, n, n, n)
 			fmt.Fprintf(b, "    int64_t nsk_v%d = nsk_i%d;\n", n, n)
+			// 'continue' akan melewati pemeriksaan batas, jadi 'lewati' melompat ke sini.
+			luar := labelLewati
+			labelLewati = fmt.Sprintf("nsk_lewat%d", n)
 			blok(b, c.Maka)
+			fmt.Fprintf(b, "    %s:;\n", labelLewati)
+			labelLewati = luar
 			fmt.Fprintf(b, "    if (nsk_i%d == nsk_b%d) break;\n    }\n    }\n", n, n)
 		case c.Jenis == "isi":
 			jenis := ""

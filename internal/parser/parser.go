@@ -299,6 +299,13 @@ func (p *parser) perintah() (*Perintah, error) {
 		c.Tunda = true
 		return c, nil
 	}
+	if p.adalah("berhenti") || p.adalah("lewati") {
+		c := &Perintah{Jenis: p.lihat().Isi, Nilai: &Ekspresi{Baris: p.maju().Baris}}
+		if p.maju().Jenis != lexer.BarisBaru {
+			return nil, p.salah(c.Jenis + " ditulis sendirian dalam satu baris")
+		}
+		return c, nil
+	}
 	if p.adalah("sementara") {
 		p.maju()
 		isi, err := p.blok()
