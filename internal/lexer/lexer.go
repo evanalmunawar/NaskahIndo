@@ -25,6 +25,7 @@ type Token struct {
 	Jenis Jenis
 	Isi   string
 	Baris int
+	Kolom int
 }
 
 var kataKunci = map[string]bool{}
@@ -47,17 +48,20 @@ func Pindai(sumber string) ([]Token, error) {
 
 	for i, teks := range baris {
 		no := i + 1
-		tambah := func(j Jenis, isi string) { hasil = append(hasil, Token{j, isi, no}) }
+		kolom := 1
+		tambah := func(j Jenis, isi string) { hasil = append(hasil, Token{j, isi, no, kolom}) }
+		salah := func(format string, a ...any) error { return &Galat{no, kolom, fmt.Sprintf(format, a...)} }
 
 		isi := strings.TrimLeft(teks, " ")
 		if t := strings.TrimSpace(teks); t == "" || strings.HasPrefix(t, "#") {
 			continue
 		}
 		if strings.HasPrefix(isi, "\t") {
-			return nil, fmt.Errorf("baris %d: pakai spasi, bukan tab", no)
+			return nil, salah("pakai spasi, bukan tab")
 		}
 
 		spasi := len(teks) - len(isi)
+		kolom = spasi + 1
 		if spasi > indentasi[len(indentasi)-1] {
 			indentasi = append(indentasi, spasi)
 			tambah(Masuk, "")
@@ -67,13 +71,14 @@ func Pindai(sumber string) ([]Token, error) {
 			tambah(Keluar, "")
 		}
 		if spasi != indentasi[len(indentasi)-1] {
-			return nil, fmt.Errorf("baris %d: indentasi tidak sejajar", no)
+			return nil, salah("indentasi tidak sejajar")
 		}
 
 		r := []rune(isi)
 		for p := 0; p < len(r); {
 			c := r[p]
 			awal := p
+			kolom = spasi + p + 1
 			switch {
 			case c == ' ' || c == '\t':
 				p++
@@ -96,7 +101,7 @@ func Pindai(sumber string) ([]Token, error) {
 				}
 				tulisan := string(r[awal:p])
 				if !polaAngka.MatchString(tulisan) {
-					return nil, fmt.Errorf("baris %d: angka %q salah; desimal pakai koma (2,5), titik untuk ribuan (1.000), pemisah daftar pakai koma lalu spasi", no, tulisan)
+					return nil, salah("angka %q salah; desimal pakai koma (2,5), titik untuk ribuan (1.000), pemisah daftar pakai koma lalu spasi", tulisan)
 				}
 				tambah(Angka, strings.ReplaceAll(strings.ReplaceAll(tulisan, ".", ""), ",", "."))
 			case c == '"':
@@ -115,7 +120,7 @@ func Pindai(sumber string) ([]Token, error) {
 					p++
 				}
 				if p == len(r) {
-					return nil, fmt.Errorf("baris %d: teks belum ditutup dengan tanda kutip", no)
+					return nil, salah("teks belum ditutup dengan tanda kutip")
 				}
 				tambah(Teks, string(isiTeks))
 				p++
@@ -129,17 +134,18 @@ func Pindai(sumber string) ([]Token, error) {
 					}
 				}
 				if !strings.ContainsRune("+-*/%=<>():,.[]", c) {
-					return nil, fmt.Errorf("baris %d: karakter %q tidak dikenal", no, c)
+					return nil, salah("karakter %q tidak dikenal", c)
 				}
 				tambah(Simbol, string(c))
 				p++
 			}
 		}
+		kolom = spasi + len(r) + 1
 		tambah(BarisBaru, "")
 	}
 
 	for range indentasi[1:] {
-		hasil = append(hasil, Token{Keluar, "", len(baris)})
+		hasil = append(hasil, Token{Keluar, "", len(baris), 1})
 	}
-	return append(hasil, Token{Akhir, "", len(baris)}), nil
+	return append(hasil, Token{Akhir, "", len(baris), 1}), nil
 }

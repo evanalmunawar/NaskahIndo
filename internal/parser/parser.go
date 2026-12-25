@@ -84,7 +84,8 @@ func (p *parser) adalah(isi string) bool {
 }
 
 func (p *parser) salah(pesan string) error {
-	return fmt.Errorf("baris %d: %s", p.lihat().Baris, pesan)
+	t := p.lihat()
+	return &lexer.Galat{Baris: t.Baris, Kolom: t.Kolom, Pesan: pesan}
 }
 
 // Urai menyusun token menjadi Program.
@@ -292,7 +293,7 @@ func (p *parser) perintah() (*Perintah, error) {
 		p.maju()
 		c.Jenis, c.Nama = "isi", t.Isi
 	default:
-		return nil, fmt.Errorf("baris %d: perintah tidak dikenal di dekat %q", t.Baris, t.Isi)
+		return nil, &lexer.Galat{Baris: t.Baris, Kolom: t.Kolom, Pesan: fmt.Sprintf("perintah tidak dikenal di dekat %q", t.Isi)}
 	}
 	e, err := p.ekspresi()
 	if err != nil {

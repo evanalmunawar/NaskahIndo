@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Pesan error menampilkan baris kode, dan menunjuk posisi untuk salah tulis.
 - Nilai `kosong` untuk struktur, sehingga bisa membuat linked list.
 - Grafis 2D dengan SDL2.
 - Modul dengan `pakai`.

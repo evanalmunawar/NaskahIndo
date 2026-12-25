@@ -23,12 +23,18 @@ func KeC(sumber string) (string, error) {
 	if len(program.Pakai) > 0 {
 		return "", errors.New("'pakai' hanya bisa dikompilasi dari file")
 	}
-	return selesaikan(program)
+	return selesaikan(program, map[string]string{"": sumber})
 }
 
-func selesaikan(program *parser.Program) (string, error) {
+// selesaikan memeriksa tipe lalu membuat kode C. sumber berisi kode tiap file;
+// file utama memakai kunci kosong.
+func selesaikan(program *parser.Program, sumber map[string]string) (string, error) {
 	if err := checker.Periksa(program); err != nil {
-		return "", err
+		berkas, _, ada := strings.Cut(err.Error(), ": baris ")
+		if !ada {
+			berkas = ""
+		}
+		return "", denganKode(err, sumber[berkas])
 	}
 	return codegen.Hasilkan(program), nil
 }
@@ -52,10 +58,11 @@ func BangunBerkas(berkas, keluaran string) error {
 	if err != nil {
 		return err
 	}
-	if err := gabungModul(program, filepath.Dir(berkas), filepath.Base(berkas)); err != nil {
+	semua := map[string]string{"": string(sumber)}
+	if err := gabungModul(program, filepath.Dir(berkas), filepath.Base(berkas), semua); err != nil {
 		return err
 	}
-	kode, err := selesaikan(program)
+	kode, err := selesaikan(program, semua)
 	if err != nil {
 		return err
 	}

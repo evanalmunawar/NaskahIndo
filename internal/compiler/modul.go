@@ -12,14 +12,18 @@ import (
 func urai(sumber string) (*parser.Program, error) {
 	token, err := lexer.Pindai(sumber)
 	if err != nil {
-		return nil, err
+		return nil, denganKode(err, sumber)
 	}
-	return parser.Urai(token)
+	program, err := parser.Urai(token)
+	if err != nil {
+		return nil, denganKode(err, sumber)
+	}
+	return program, nil
 }
 
 // gabungModul memuat semua modul yang dipakai, masing-masing satu kali.
 // Modul dicari di folder file utama.
-func gabungModul(utama *parser.Program, folder, berkasUtama string) error {
+func gabungModul(utama *parser.Program, folder, berkasUtama string, sumberModul map[string]string) error {
 	sudah := map[string]bool{berkasUtama: true}
 	antre := utama.Pakai
 	for len(antre) > 0 {
@@ -33,6 +37,7 @@ func gabungModul(utama *parser.Program, folder, berkasUtama string) error {
 		if err != nil {
 			return fmt.Errorf("modul %q tidak bisa dibuka: %w", nama, err)
 		}
+		sumberModul[nama] = string(sumber)
 		m, err := urai(string(sumber))
 		if err != nil {
 			return fmt.Errorf("%s: %w", nama, err)
