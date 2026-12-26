@@ -21,6 +21,7 @@
 - Teks: gabung dengan `+`, ubah nilai lain dengan `teks(x)`, hitung huruf dengan `panjang(s)`.
 - Pecah teks: `pisah("a;b", ";")` menghasilkan `daftar teks`.
 - Kamus: `h = kamus(teks, angka)`, `h["a"] = 1`, `h["a"]`, `ada(h, "a")`, `hapus(h, "a")`, `panjang(h)`, `kunci(h)` (urut sesuai dimasukkan). Kunci `teks` atau `angka`; nilai tipe dasar atau struktur. Tipe parameter ditulis `kamus(teks, angka)`.
+- Cek sebelum mengubah: `bisa_angka(s)` dan `bisa_desimal(s)` bernilai `benar` bila `angka(s)` atau `desimal(s)` akan berhasil.
 - Hapus isi daftar: `hapus(d, 0)`; isi sesudahnya bergeser maju.
 - Olah teks: `potong(s, dari, sampai)` (mulai dari 0, `sampai` ikut), `posisi(s, kata)` (-1 bila tidak ada), `ganti(s, lama, baru)`, `huruf_besar(s)`, `huruf_kecil(s)` (hanya A-Z).
 - Mata uang: `uang(x, "USD")`; kode: IDR, USD, EUR, GBP, JPY, SGD, MYR. Tidak mengonversi kurs.

@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- `bisa_angka` dan `bisa_desimal` untuk memeriksa input sebelum diubah.
 - `ulangi x dalam d` untuk daftar dan kamus.
 - Memori teks kini diurus otomatis; `sementara` tidak lagi diperlukan.
 - `sementara` kini membebaskan potongan `pisah` dan `baca_baris`, dan kamus tidak lagi menyalin kunci yang sudah ada.

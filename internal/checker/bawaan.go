@@ -37,6 +37,8 @@ var bawaan = map[string]*parser.Fungsi{
 	"baca_file":     buat("baca_file", "teks", "teks"),
 	"baca_baris":    buat("baca_baris", "daftar teks", "teks"),
 	"ada_file":      buat("ada_file", "logika", "teks"),
+	"bisa_angka":    buat("bisa_angka", "logika", "teks"),
+	"bisa_desimal":  buat("bisa_desimal", "logika", "teks"),
 	"angka":         buat("angka", "angka", "teks"),
 	"desimal":       buat("desimal", "desimal", "teks"),
 	"tanya_teks":    buat("tanya_teks", "teks", "teks"),

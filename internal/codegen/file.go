@@ -72,19 +72,30 @@ static void nsk_bukan_angka(const char *s) {
     fprintf(stderr, "\"%s\" bukan angka yang benar\n", s);
     exit(1);
 }
-static int64_t nsk_angka(const char *s) {
+/* Aturan cek dan ubah sama, supaya 'bisa_angka' selalu cocok dengan 'angka'. */
+static int nsk_coba_angka(const char *s, int64_t *x) {
     char h[1024];
-    if (strlen(s) >= sizeof h || !nsk_baca(s, h, 0)) nsk_bukan_angka(s);
+    if (strlen(s) >= sizeof h || !nsk_baca(s, h, 0)) return 0;
     errno = 0;
-    long long x = strtoll(h, NULL, 10);
-    if (errno) nsk_bukan_angka(s);
+    *x = strtoll(h, NULL, 10);
+    return !errno;
+}
+static int nsk_coba_desimal(const char *s, double *x) {
+    char h[1024];
+    if (strlen(s) >= sizeof h || !nsk_baca(s, h, 1)) return 0;
+    *x = strtod(h, NULL);
+    return isfinite(*x);
+}
+static int nsk_bisa_angka(const char *s) { int64_t x; return nsk_coba_angka(s, &x); }
+static int nsk_bisa_desimal(const char *s) { double x; return nsk_coba_desimal(s, &x); }
+static int64_t nsk_angka(const char *s) {
+    int64_t x;
+    if (!nsk_coba_angka(s, &x)) nsk_bukan_angka(s);
     return x;
 }
 static double nsk_desimal(const char *s) {
-    char h[1024];
-    if (strlen(s) >= sizeof h || !nsk_baca(s, h, 1)) nsk_bukan_angka(s);
-    double x = strtod(h, NULL);
-    if (!isfinite(x)) nsk_bukan_angka(s);
+    double x;
+    if (!nsk_coba_desimal(s, &x)) nsk_bukan_angka(s);
     return x;
 }
 `
