@@ -34,6 +34,7 @@ func TestLexerNaskah(t *testing.T) {
 		"",
 		"fungsi utama():\r\n    tampilkan \"a\\r\\n\\t\\\"\\\\\\q\"\r\n",
 		"x = 1.000,5\n",
+		"a += 1\nb -= 2\nc *= 3\nd /= 4\ne %= 5\n",
 		"x = 1.00\n",
 		"x = 1,2,3\n",
 		"x = \"belum ditutup\n",

@@ -127,7 +127,7 @@ func Pindai(sumber string) ([]Token, error) {
 			default:
 				if p+1 < len(r) {
 					switch dua := string(r[p : p+2]); dua {
-					case "==", "!=", "<=", ">=", "->":
+					case "==", "!=", "<=", ">=", "->", "+=", "-=", "*=", "/=", "%=":
 						tambah(Simbol, dua)
 						p += 2
 						continue

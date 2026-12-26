@@ -247,6 +247,14 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 			if c.Nilai.Tipe != "angka" || c.Sampai.Tipe != "angka" {
 				return fmt.Errorf("baris %d: batas 'ulangi' harus angka bulat", c.Nilai.Baris)
 			}
+			if c.Langkah != nil {
+				if err := v.periksa(c.Langkah); err != nil {
+					return err
+				}
+				if c.Langkah.Tipe != "angka" {
+					return fmt.Errorf("baris %d: 'langkah' harus angka bulat", c.Nilai.Baris)
+				}
+			}
 			if _, ada := v.nama[c.Nama]; ada {
 				return fmt.Errorf("baris %d: nama %q sudah dipakai variabel lain", c.Nilai.Baris, c.Nama)
 			}

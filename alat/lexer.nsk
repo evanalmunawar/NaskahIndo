@@ -106,7 +106,7 @@ fungsi pindai_baris(t: daftar Token, s: teks, no: angka):
         lainnya:
             jika p + 1 < n:
                 dua = potong(s, p, p + 1)
-                jika dua == "==" atau dua == "!=" atau dua == "<=" atau dua == ">=" atau dua == "->":
+                jika dua == "==" atau dua == "!=" atau dua == "<=" atau dua == ">=" atau dua == "->" atau dua == "+=" atau dua == "-=" atau dua == "*=" atau dua == "/=" atau dua == "%=":
                     tambahkan(t, Token("SIMBOL", dua, no))
                     p = p + 2
                     lewati

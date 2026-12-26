@@ -20,16 +20,17 @@ type Ekspresi struct {
 
 // Perintah adalah "tampilkan nilai", "Nama = nilai", atau "jika".
 type Perintah struct {
-	Tunda  bool      // dijalankan saat blok selesai
-	Target *Ekspresi // untuk "isi_bagian"
-	Jenis  string    // "tampilkan", "isi", "jika", "selama", "ulangi", "panggil", "hasil", "isi_bagian"
-	Nama   string
-	Nilai  *Ekspresi   // untuk "jika": syaratnya
-	Maka   []*Perintah // isi blok "jika", "selama", atau "ulangi"
-	Sampai *Ekspresi   // batas akhir "ulangi" (Nilai adalah batas awal)
-	Lain   []*Perintah
-	Nomor  int  // nomor variabel, diisi oleh checker
-	Baru   bool // variabel pertama kali dibuat, diisi oleh checker
+	Tunda   bool      // dijalankan saat blok selesai
+	Target  *Ekspresi // untuk "isi_bagian"
+	Jenis   string    // "tampilkan", "isi", "jika", "selama", "ulangi", "panggil", "hasil", "isi_bagian"
+	Nama    string
+	Nilai   *Ekspresi   // untuk "jika": syaratnya
+	Maka    []*Perintah // isi blok "jika", "selama", atau "ulangi"
+	Sampai  *Ekspresi   // batas akhir "ulangi" (Nilai adalah batas awal)
+	Langkah *Ekspresi   // lompatan "ulangi", nil berarti maju satu
+	Lain    []*Perintah
+	Nomor   int  // nomor variabel, diisi oleh checker
+	Baru    bool // variabel pertama kali dibuat, diisi oleh checker
 }
 
 // Param adalah satu parameter fungsi.
@@ -378,13 +379,21 @@ func (p *parser) perintah() (*Perintah, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !p.adalah("=") {
+		op, gabung := p.gabungan()
+		if !gabung && !p.adalah("=") {
 			return nil, p.salah("diharapkan '='")
 		}
-		p.maju()
+		// Sasaran dibaca dua kali, jadi pemanggilan fungsi di dalamnya akan berjalan dua kali.
+		if gabung && adaPanggilan(target) {
+			return nil, p.salah("simpan hasil fungsi ke variabel dulu sebelum memakai '" + op + "='")
+		}
+		baris := p.maju().Baris
 		nilai, err := p.ekspresi()
 		if err != nil {
 			return nil, err
+		}
+		if gabung {
+			nilai = &Ekspresi{Op: op, Kiri: target, Kanan: nilai, Baris: baris}
 		}
 		if p.maju().Jenis != lexer.BarisBaru {
 			return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah ekspresi", t.Baris)
@@ -392,6 +401,7 @@ func (p *parser) perintah() (*Perintah, error) {
 		return &Perintah{Jenis: "isi_bagian", Target: target, Nilai: nilai}, nil
 	}
 	c := &Perintah{}
+	var gabung *Ekspresi // sisi kiri untuk 'x += nilai'
 	switch t := p.maju(); {
 	case t.Jenis == lexer.Kunci && t.Isi == "tampilkan":
 		c.Jenis = "tampilkan"
@@ -400,6 +410,10 @@ func (p *parser) perintah() (*Perintah, error) {
 	case t.Jenis == lexer.Nama && p.adalah("="):
 		p.maju()
 		c.Jenis, c.Nama = "isi", t.Isi
+	case t.Jenis == lexer.Nama && adaGabungan(p):
+		op, _ := p.gabungan()
+		c.Jenis, c.Nama = "isi", t.Isi
+		gabung = &Ekspresi{Op: op, Kiri: &Ekspresi{Op: "var", Isi: t.Isi, Baris: t.Baris}, Baris: p.maju().Baris}
 	default:
 		return nil, &lexer.Galat{Baris: t.Baris, Kolom: t.Kolom, Pesan: fmt.Sprintf("perintah tidak dikenal di dekat %q", t.Isi)}
 	}
@@ -410,8 +424,30 @@ func (p *parser) perintah() (*Perintah, error) {
 	if p.maju().Jenis != lexer.BarisBaru {
 		return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah ekspresi", e.Baris)
 	}
+	if gabung != nil {
+		gabung.Kanan, e = e, gabung
+	}
 	c.Nilai = e
 	return c, nil
+}
+
+// gabungan mengenali '+=', '-=', '*=', '/=', '%=' dan memberi operatornya.
+func (p *parser) gabungan() (string, bool) {
+	for _, op := range []string{"+", "-", "*", "/", "%"} {
+		if p.adalah(op + "=") {
+			return op, true
+		}
+	}
+	return "", false
+}
+
+func adaGabungan(p *parser) bool {
+	_, ada := p.gabungan()
+	return ada
+}
+
+func adaPanggilan(e *Ekspresi) bool {
+	return e != nil && (e.Op == "panggil" || adaPanggilan(e.Kiri) || adaPanggilan(e.Kanan))
 }
 
 // ulangi membaca "i dari a sampai b:" atau "x dalam d:" beserta bloknya.
@@ -446,6 +482,13 @@ func (p *parser) ulangi() (*Perintah, error) {
 	p.maju()
 	if c.Sampai, err = p.ekspresi(); err != nil {
 		return nil, err
+	}
+	// 'langkah' hanya istimewa di sini, jadi tetap boleh dipakai sebagai nama.
+	if p.lihat().Isi == "langkah" {
+		p.maju()
+		if c.Langkah, err = p.ekspresi(); err != nil {
+			return nil, err
+		}
 	}
 	if c.Maka, err = p.blok(); err != nil {
 		return nil, err
