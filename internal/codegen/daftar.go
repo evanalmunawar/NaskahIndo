@@ -10,7 +10,10 @@ import (
 // daftarC berisi kode C untuk tipe daftar.
 const daftarC = `
 typedef union { int64_t a; double d; const char *t; int l; void *p; } NskNilai;
-typedef struct { NskNilai *isi; int64_t n, muat; } NskDaftar;
+/* sementara: isi teksnya akan dibebaskan oleh blok 'sementara'. */
+typedef struct { NskNilai *isi; int64_t n, muat; int sementara; } NskDaftar;
+static inline const char *nsk_catat(const char *s);
+static inline const char *nsk_awet(const char *s);
 
 static NskDaftar *nsk_baru(void) {
     NskDaftar *d = calloc(1, sizeof *d);

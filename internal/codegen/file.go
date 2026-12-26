@@ -46,7 +46,7 @@ static NskDaftar *nsk_baca_baris(const char *nama) {
         if (!baris) exit(1);
         memcpy(baris, p, isi);
         baris[isi] = '\0';
-        nsk_tambahkan_t(d, baris);
+        nsk_tambahkan_potongan(d, baris);
         p += l + (p[l] == '\n');
     }
     free(s);
@@ -63,7 +63,7 @@ static NskDaftar *nsk_pisah(const char *s, const char *pemisah) {
         if (!bagian) exit(1);
         memcpy(bagian, s, isi);
         bagian[isi] = '\0';
-        nsk_tambahkan_t(d, bagian);
+        nsk_tambahkan_potongan(d, bagian);
         if (!q) return d;
         s = q + l;
     }

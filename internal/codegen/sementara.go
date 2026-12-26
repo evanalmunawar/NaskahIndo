@@ -43,6 +43,26 @@ static inline void nsk_selesai(NskBlok *b) {
 }
 `
 
+// sementaraDaftarC ditulis sesudah daftarC karena memakai NskDaftar.
+const sementaraDaftarC = `
+/* Untuk pisah dan baca_baris: teks baru yang langsung masuk daftar. */
+static void nsk_tambahkan_potongan(NskDaftar *d, const char *s) {
+    if (nsk_dalam) d->sementara = 1;
+    nsk_tambahkan_t(d, nsk_catat(s));
+}
+/* Daftar yang dibawa keluar blok harus punya salinan teksnya sendiri. */
+static inline NskDaftar *nsk_awet_daftar(NskDaftar *d) {
+    if (d && d->sementara) {
+        for (int64_t i = 0; i < d->n; i++) {
+            d->isi[i].t = strdup(d->isi[i].t);
+            if (!d->isi[i].t) exit(1);
+        }
+        d->sementara = 0;
+    }
+    return d;
+}
+`
+
 // blokLuar adalah nama blok 'sementara' terluar di fungsi yang sedang ditulis.
 var blokLuar string
 
@@ -64,6 +84,9 @@ func sementara(b *strings.Builder, c *parser.Perintah) {
 func awet(e *parser.Ekspresi) string {
 	if e.Tipe == "teks" {
 		return "nsk_awet(" + ekspresi(e) + ")"
+	}
+	if e.Tipe == "daftar teks" {
+		return "nsk_awet_daftar(" + ekspresi(e) + ")"
 	}
 	return ekspresi(e)
 }

@@ -106,6 +106,7 @@ func Hasilkan(p *parser.Program) string {
 	b.WriteString(tanggalC)
 	b.WriteString(teksC)
 	b.WriteString(daftarC)
+	b.WriteString(sementaraDaftarC)
 	b.WriteString(kamusC)
 	b.WriteString(tundaDaftarC)
 	definisi(&b, p.Struktur)
@@ -171,6 +172,8 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			bebaskan(b, c)
 		case c.Jenis == "panggil":
 			fmt.Fprintf(b, "    %s;\n", ekspresi(e))
+		case c.Jenis == "hasil" && e.Tipe == "daftar teks" && blokLuar != "":
+			fmt.Fprintf(b, "    return %s;\n", awet(e))
 		case c.Jenis == "hasil" && e.Tipe == "teks" && blokLuar != "":
 			// Hasil disalin dulu, lalu diserahkan ke blok milik pemanggil.
 			fmt.Fprintf(b, "    return %s.bawa = nsk_awet(%s);\n", blokLuar, ekspresi(e))
@@ -211,7 +214,7 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			fmt.Fprintf(b, "    { %s nsk_n = %s; ", tipeC(t.Tipe), awet(e))
 			if t.Op != "anggota" && adalahKamus(t.Kiri.Tipe) {
 				fmt.Fprintf(b, "NskKamus *nsk_d = %s; %s nsk_i = %s; nsk_pasang(nsk_d, %s, %s); }\n",
-					ekspresi(t.Kiri), tipeC(t.Kanan.Tipe), awet(t.Kanan), nilaiKamus(t.Kanan.Tipe, "nsk_i"), nilaiKamus(t.Tipe, "nsk_n"))
+					ekspresi(t.Kiri), tipeC(t.Kanan.Tipe), ekspresi(t.Kanan), nilaiKamus(t.Kanan.Tipe, "nsk_i"), nilaiKamus(t.Tipe, "nsk_n"))
 			} else if t.Op == "anggota" {
 				fmt.Fprintf(b, "%s = nsk_n; }\n", anggotaC(t))
 			} else {

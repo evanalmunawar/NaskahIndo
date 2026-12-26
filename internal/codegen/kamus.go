@@ -52,6 +52,7 @@ static void nsk_pasang(NskKamus *k, NskNilai x, NskNilai v) {
         k->nilai.isi[i] = v;
         return;
     }
+    if (k->teks) x.t = nsk_awet(x.t); /* salin hanya untuk kunci baru */
     nsk_sisip(&k->kunci, x);
     nsk_sisip(&k->nilai, v);
     if ((size_t)k->kunci.n * 2 > k->muat) nsk_susun(k, k->muat ? k->muat * 2 : 16);

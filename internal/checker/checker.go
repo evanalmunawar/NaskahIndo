@@ -274,7 +274,7 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 				return fmt.Errorf("baris %d: variabel %q bertipe %s, tidak bisa diisi %s", c.Nilai.Baris, c.Nama, lama.tipe, c.Nilai.Tipe)
 			}
 			c.Nomor = lama.nomor
-			c.Keluar = lama.tipe == "teks" && lama.nomor < v.batas
+			c.Keluar = (lama.tipe == "teks" || lama.tipe == "daftar teks") && lama.nomor < v.batas
 		}
 	}
 	return nil
