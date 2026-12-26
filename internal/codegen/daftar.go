@@ -40,6 +40,11 @@ static NskNilai *nsk_ambil(NskDaftar *d, int64_t i, int baris) {
     }
     return &d->isi[i];
 }
+static void nsk_hapus(NskDaftar *d, int64_t i, int baris) {
+    nsk_ambil(d, i, baris); /* pastikan nomornya ada */
+    memmove(d->isi + i, d->isi + i + 1, (size_t)(d->n - i - 1) * sizeof *d->isi);
+    d->n--;
+}
 static void nsk_tulis_daftar(NskDaftar *d, char jenis, int baris) {
     nsk_ada(d);
     putchar('[');

@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- `hapus` untuk daftar, serta `potong`, `posisi`, `ganti`, `huruf_besar`, dan `huruf_kecil` untuk teks.
 - Fungsi `pisah` untuk memecah teks, dan contoh `belanja.nsk`.
 - `berhenti` dan `lewati` di dalam perulangan.
 - Blok `sementara` untuk membebaskan teks.

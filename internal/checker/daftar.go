@@ -48,9 +48,9 @@ func (v *pemeriksa) indeks(e *parser.Ekspresi) error {
 	return nil
 }
 
-// bawaanDaftar memeriksa 'panjang' dan 'tambahkan'.
+// bawaanDaftar memeriksa 'panjang', 'tambahkan', dan 'hapus'.
 func (v *pemeriksa) bawaanDaftar(e *parser.Ekspresi) error {
-	butuh := map[string]int{"panjang": 1, "tambahkan": 2}[e.Isi]
+	butuh := map[string]int{"panjang": 1, "tambahkan": 2, "hapus": 2}[e.Isi]
 	if len(e.Arg) != butuh {
 		return fmt.Errorf("baris %d: %q butuh %d nilai", e.Baris, e.Isi, butuh)
 	}
@@ -64,6 +64,12 @@ func (v *pemeriksa) bawaanDaftar(e *parser.Ekspresi) error {
 		return fmt.Errorf("baris %d: %q hanya untuk daftar", e.Baris, e.Isi)
 	}
 	e.Nomor, e.Tipe = -1, "angka"
+	if e.Isi == "hapus" {
+		e.Tipe = ""
+		if e.Arg[1].Tipe != "angka" {
+			return fmt.Errorf("baris %d: bentuknya hapus(daftar, nomor)", e.Baris)
+		}
+	}
 	if e.Isi == "tambahkan" {
 		e.Tipe = ""
 		if !muat(strings.TrimPrefix(d, "daftar "), e.Arg[1].Tipe) {

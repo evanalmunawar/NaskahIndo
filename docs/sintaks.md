@@ -19,6 +19,8 @@
 - Tanggal: `tanggal(hari, bulan, tahun)`, `sekarang()`, `selisih_hari(a, b)`, `format(t, "HH/BB/TTTT")`. Dalam pola, huruf `H`, `B`, `T` selalu dianggap kode. `rupiah(x)` menghasilkan teks.
 - Teks: gabung dengan `+`, ubah nilai lain dengan `teks(x)`, hitung huruf dengan `panjang(s)`.
 - Pecah teks: `pisah("a;b", ";")` menghasilkan `daftar teks`.
+- Hapus isi daftar: `hapus(d, 0)`; isi sesudahnya bergeser maju.
+- Olah teks: `potong(s, dari, sampai)` (mulai dari 0, `sampai` ikut), `posisi(s, kata)` (-1 bila tidak ada), `ganti(s, lama, baru)`, `huruf_besar(s)`, `huruf_kecil(s)` (hanya A-Z).
 - Mata uang: `uang(x, "USD")`; kode: IDR, USD, EUR, GBP, JPY, SGD, MYR. Tidak mengonversi kurs.
 - File: `tulis_file` (menimpa), `tambah_file`, `baca_file`, `baca_baris`, `ada_file`. Ubah teks jadi angka dengan `angka(s)` dan `desimal(s)`.
 - Di dalam teks: `\\n` baris baru, `\\t` tab, `\\"` kutip.

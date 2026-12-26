@@ -136,7 +136,7 @@ func (v *pemeriksa) panggil(e *parser.Ekspresi) error {
 	if e.Isi == "teks" {
 		return v.jadiTeks(e)
 	}
-	if e.Isi == "panjang" || e.Isi == "tambahkan" {
+	if e.Isi == "panjang" || e.Isi == "tambahkan" || e.Isi == "hapus" {
 		return v.bawaanDaftar(e)
 	}
 	if grafis[e.Isi] {

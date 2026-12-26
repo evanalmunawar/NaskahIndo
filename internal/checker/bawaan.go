@@ -6,6 +6,12 @@ import "naskahindo/internal/parser"
 var bawaan = map[string]*parser.Fungsi{
 	"panjang":       {}, // diperiksa di daftar.go
 	"tambahkan":     {},
+	"hapus":         {},
+	"potong":        buat("potong", "teks", "teks", "angka", "angka"),
+	"posisi":        buat("posisi", "angka", "teks", "teks"),
+	"ganti":         buat("ganti", "teks", "teks", "teks", "teks"),
+	"huruf_besar":   buat("huruf_besar", "teks", "teks"),
+	"huruf_kecil":   buat("huruf_kecil", "teks", "teks"),
 	"daftar":        {},
 	"bebaskan":      {},
 	"tanggal":       buat("tanggal", "tanggal", "angka", "angka", "angka"),

@@ -15,6 +15,60 @@ static int64_t nsk_panjang_teks(const char *s) {
     for (; *s; s++) n += (*s & 0xC0) != 0x80; /* hitung huruf UTF-8, bukan byte */
     return n;
 }
+/* Alamat huruf ke-n (bukan byte ke-n). */
+static const char *nsk_huruf_ke(const char *s, int64_t n) {
+    for (; *s; s++)
+        if ((*s & 0xC0) != 0x80 && n-- == 0) break;
+    return s;
+}
+static char *nsk_salin_bagian(const char *s, size_t n) {
+    char *baru = malloc(n + 1);
+    if (!baru) exit(1);
+    memcpy(baru, s, n);
+    baru[n] = '\0';
+    return baru;
+}
+/* Huruf dari nomor 'dari' sampai 'sampai', keduanya ikut. */
+static const char *nsk_potong(const char *s, int64_t dari, int64_t sampai) {
+    int64_t n = nsk_panjang_teks(s);
+    if (dari < 0 || sampai >= n || sampai < dari - 1) {
+        fprintf(stderr, "potong: nomor %" PRId64 " sampai %" PRId64 " di luar teks (panjang %" PRId64 ")\n", dari, sampai, n);
+        exit(1);
+    }
+    const char *awal = nsk_huruf_ke(s, dari);
+    return nsk_salin_bagian(awal, (size_t)(nsk_huruf_ke(s, sampai + 1) - awal));
+}
+static int64_t nsk_posisi(const char *s, const char *kata) {
+    const char *p = strstr(s, kata);
+    if (!p) return -1;
+    int64_t n = 0;
+    for (; s < p; s++) n += (*s & 0xC0) != 0x80;
+    return n;
+}
+static const char *nsk_ganti(const char *s, const char *lama, const char *baru) {
+    size_t l = strlen(lama), b = strlen(baru), n = 0;
+    if (!l) { fputs("ganti: teks yang dicari tidak boleh kosong\n", stderr); exit(1); }
+    for (const char *p = s; (p = strstr(p, lama)); p += l) n++;
+    char *hasil = malloc(strlen(s) - n * l + n * b + 1), *t = hasil;
+    if (!hasil) exit(1);
+    for (const char *p; (p = strstr(s, lama)); s = p + l) {
+        memcpy(t, s, (size_t)(p - s));
+        t += p - s;
+        memcpy(t, baru, b);
+        t += b;
+    }
+    strcpy(t, s);
+    return hasil;
+}
+/* Hanya huruf A-Z yang diubah; huruf lain dibiarkan. */
+static const char *nsk_ubah_huruf(const char *s, char dari, char sampai, int geser) {
+    char *h = nsk_salin_bagian(s, strlen(s));
+    for (char *p = h; *p; p++)
+        if (*p >= dari && *p <= sampai) *p = (char)(*p + geser);
+    return h;
+}
+static const char *nsk_huruf_besar(const char *s) { return nsk_ubah_huruf(s, 'a', 'z', 'A' - 'a'); }
+static const char *nsk_huruf_kecil(const char *s) { return nsk_ubah_huruf(s, 'A', 'Z', 'a' - 'A'); }
 static const char *nsk_teks_t(const char *s) { return s; }
 static const char *nsk_teks_l(int x) { return x ? "benar" : "salah"; }
 static const char *nsk_teks_g(int64_t x) { return nsk_format(x, "H BBBB TTTT"); }

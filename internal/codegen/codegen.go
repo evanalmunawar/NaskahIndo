@@ -279,6 +279,9 @@ func ekspresi(e *parser.Ekspresi) string {
 			fmt.Fprintf(&simpan, "%s %s = %s; ", tipeC(a.Tipe), n, nilai)
 			nama = append(nama, n)
 		}
+		if e.Isi == "hapus" {
+			nama = append(nama, fmt.Sprint(e.Baris)) // untuk pesan error
+		}
 		fungsi := fmt.Sprintf("nsk_f%d", e.Nomor)
 		if e.Nomor < 0 {
 			fungsi = "nsk_" + e.Isi // fungsi bawaan
