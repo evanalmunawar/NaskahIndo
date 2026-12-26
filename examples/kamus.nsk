@@ -1,0 +1,11 @@
+# Kamus: pasangan kunci dan nilai.
+fungsi utama():
+    harga = kamus(teks, angka)
+    harga["beras"] = 75.000
+    harga["telur"] = 28.500
+
+    barang = kunci(harga)
+    ulangi i dari 0 sampai panjang(barang) - 1:
+        tampilkan barang[i] + ": " + rupiah(harga[barang[i]])
+    bebaskan(barang)
+    bebaskan(harga)

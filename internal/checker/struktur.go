@@ -13,6 +13,9 @@ func dasar(t string) bool {
 
 // cekTipe memastikan nama tipe dikenal.
 func (v *pemeriksa) cekTipe(t string, baris int) error {
+	if adalahKamus(t) {
+		return v.cekKamus(t, baris)
+	}
 	isi := strings.TrimPrefix(t, "daftar ")
 	if t == "" || dasar(isi) || v.struktur[isi] != nil {
 		return nil

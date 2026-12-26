@@ -106,6 +106,7 @@ func Hasilkan(p *parser.Program) string {
 	b.WriteString(tanggalC)
 	b.WriteString(teksC)
 	b.WriteString(daftarC)
+	b.WriteString(kamusC)
 	b.WriteString(tundaDaftarC)
 	definisi(&b, p.Struktur)
 	anggota := map[string][]string{}
@@ -208,7 +209,10 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 		case c.Jenis == "isi_bagian":
 			t := c.Target
 			fmt.Fprintf(b, "    { %s nsk_n = %s; ", tipeC(t.Tipe), awet(e))
-			if t.Op == "anggota" {
+			if t.Op != "anggota" && adalahKamus(t.Kiri.Tipe) {
+				fmt.Fprintf(b, "NskKamus *nsk_d = %s; %s nsk_i = %s; nsk_pasang(nsk_d, %s, %s); }\n",
+					ekspresi(t.Kiri), tipeC(t.Kanan.Tipe), awet(t.Kanan), nilaiKamus(t.Kanan.Tipe, "nsk_i"), nilaiKamus(t.Tipe, "nsk_n"))
+			} else if t.Op == "anggota" {
 				fmt.Fprintf(b, "%s = nsk_n; }\n", anggotaC(t))
 			} else {
 				fmt.Fprintf(b, "NskDaftar *nsk_d = %s; int64_t nsk_i = %s; nsk_ambil(nsk_d, nsk_i, %d)->%s = nsk_n; }\n",
@@ -244,6 +248,8 @@ func ekspresi(e *parser.Ekspresi) string {
 		return anggotaC(e)
 	case "kosong":
 		return "nsk_baru()"
+	case "kamus_baru":
+		return kamusBaru(e)
 	case "var":
 		return fmt.Sprintf("nsk_v%d", e.Nomor)
 	case "angka":
@@ -299,6 +305,9 @@ func ekspresi(e *parser.Ekspresi) string {
 			fungsi = "nsk_panjang_teks"
 		}
 		panggil := fungsi + "(" + strings.Join(nama, ", ") + ")"
+		if e.Nomor == -1 && len(e.Arg) > 0 && adalahKamus(e.Arg[0].Tipe) {
+			panggil = bawaanKamus(e, nama)
+		}
 		if e.Nomor == -2 {
 			panggil = hasilC(e.Tipe, panggil)
 		}
@@ -330,6 +339,9 @@ func operasi(e *parser.Ekspresi, a, b string) string {
 		}
 	case "indeks":
 		x := fmt.Sprintf("nsk_ambil(%s, %s, %d)->%s", a, b, e.Baris, kolom(e.Tipe))
+		if adalahKamus(e.Kiri.Tipe) {
+			x = fmt.Sprintf("nsk_baca_kunci(%s, %s, %d)->%s", a, nilaiKamus(e.Kanan.Tipe, b), e.Baris, kolom(e.Tipe))
+		}
 		if kolom(e.Tipe) == "p" {
 			return "((" + tipeC(e.Tipe) + ")" + x + ")"
 		}

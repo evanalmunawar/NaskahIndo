@@ -105,7 +105,7 @@ func muat(wadah, isi string) bool {
 
 // bisaKosong benar untuk tipe struktur, satu-satunya yang boleh diisi 'kosong'.
 func bisaKosong(t string) bool {
-	return t != "" && t != "kosong" && !dasar(t) && !adalahDaftar(t)
+	return t != "" && t != "kosong" && !dasar(t) && !adalahDaftar(t) && !adalahKamus(t)
 }
 
 // cekPerulangan memastikan 'berhenti' dan 'lewati' hanya ada di dalam perulangan.
@@ -136,7 +136,7 @@ func (v *pemeriksa) panggil(e *parser.Ekspresi) error {
 	if e.Isi == "teks" {
 		return v.jadiTeks(e)
 	}
-	if e.Isi == "panjang" || e.Isi == "tambahkan" || e.Isi == "hapus" {
+	if e.Isi == "panjang" || e.Isi == "tambahkan" || e.Isi == "hapus" || e.Isi == "ada" || e.Isi == "kunci" {
 		return v.bawaanDaftar(e)
 	}
 	if grafis[e.Isi] {
@@ -291,7 +291,7 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		return v.indeks(e)
 	case "anggota":
 		return v.anggota(e)
-	case "kosong":
+	case "kosong", "kamus_baru":
 		return v.cekTipe(e.Tipe, e.Baris)
 	case "panggil":
 		if err := v.panggil(e); err != nil {

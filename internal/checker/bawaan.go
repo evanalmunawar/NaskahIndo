@@ -7,6 +7,9 @@ var bawaan = map[string]*parser.Fungsi{
 	"panjang":       {}, // diperiksa di daftar.go
 	"tambahkan":     {},
 	"hapus":         {},
+	"kamus":         {},
+	"ada":           {},
+	"kunci":         {},
 	"potong":        buat("potong", "teks", "teks", "angka", "angka"),
 	"posisi":        buat("posisi", "angka", "teks", "teks"),
 	"ganti":         buat("ganti", "teks", "teks", "teks", "teks"),

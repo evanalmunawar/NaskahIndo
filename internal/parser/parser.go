@@ -223,13 +223,43 @@ func (p *parser) pustaka() (*Pustaka, error) {
 	return l, nil
 }
 
+// isiKamus membaca "teks, angka)" sesudah "kamus(" dan memberi tipe "kamus teks angka".
+func (p *parser) isiKamus() (string, error) {
+	bentuk := "bentuknya kamus(teks, angka)"
+	k, err := p.tipe()
+	if err != nil {
+		return "", err
+	}
+	if !p.adalah(",") {
+		return "", p.salah(bentuk)
+	}
+	p.maju()
+	n, err := p.tipe()
+	if err != nil {
+		return "", err
+	}
+	if !p.adalah(")") {
+		return "", p.salah(bentuk)
+	}
+	p.maju()
+	return "kamus " + k + " " + n, nil
+}
+
 func (p *parser) tipe() (string, error) {
+	if p.lihat().Isi == "kamus" {
+		p.maju()
+		if !p.adalah("(") {
+			return "", p.salah("bentuknya kamus(teks, angka)")
+		}
+		p.maju()
+		return p.isiKamus()
+	}
 	awal := ""
 	if p.lihat().Isi == "daftar" {
 		p.maju()
 		awal = "daftar "
 	}
-	if t := p.lihat(); t.Jenis != lexer.Nama || t.Isi == "daftar" {
+	if t := p.lihat(); t.Jenis != lexer.Nama || t.Isi == "daftar" || t.Isi == "kamus" {
 		return "", p.salah("diharapkan nama tipe")
 	}
 	return awal + p.maju().Isi, nil
@@ -576,6 +606,13 @@ func (p *parser) atom() (*Ekspresi, error) {
 			return &Ekspresi{Op: "var", Isi: t.Isi, Baris: t.Baris}, nil
 		}
 		p.maju()
+		if t.Isi == "kamus" {
+			tipe, err := p.isiKamus()
+			if err != nil {
+				return nil, err
+			}
+			return &Ekspresi{Op: "kamus_baru", Tipe: tipe, Baris: t.Baris}, nil
+		}
 		if t.Isi == "daftar" {
 			tipe, err := p.tipe()
 			if err != nil {

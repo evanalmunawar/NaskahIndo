@@ -14,8 +14,8 @@ func (v *pemeriksa) bebaskan(e *parser.Ekspresi) error {
 	if err := v.periksa(e.Arg[0]); err != nil {
 		return err
 	}
-	if t := e.Arg[0].Tipe; !adalahDaftar(t) && v.struktur[t] == nil {
-		return fmt.Errorf("baris %d: %s tidak perlu dibebaskan, hanya daftar dan struktur", e.Baris, t)
+	if t := e.Arg[0].Tipe; !adalahDaftar(t) && !adalahKamus(t) && v.struktur[t] == nil {
+		return fmt.Errorf("baris %d: %s tidak perlu dibebaskan, hanya daftar, kamus, dan struktur", e.Baris, t)
 	}
 	return nil
 }

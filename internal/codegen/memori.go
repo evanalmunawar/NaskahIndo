@@ -52,6 +52,10 @@ func bebaskan(b *strings.Builder, c *parser.Perintah) {
 	daftar := strings.HasPrefix(x.Tipe, "daftar ")
 	v := ekspresi(x)
 	switch {
+	case c.Tunda && adalahKamus(x.Tipe):
+		fmt.Fprintf(b, "    NskKamus **nsk_u%p __attribute__((cleanup(nsk_tunda_kamus))) = &%s;\n", c, v)
+	case adalahKamus(x.Tipe):
+		fmt.Fprintf(b, "    nsk_hapus_kamus(nsk_ada(%s)); %s = NULL;\n", v, v)
 	case c.Tunda && daftar:
 		fmt.Fprintf(b, "    NskDaftar **nsk_u%p __attribute__((cleanup(nsk_tunda_daftar))) = &%s;\n", c, v)
 	case c.Tunda:
