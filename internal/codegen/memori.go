@@ -33,6 +33,7 @@ static void nsk_hapus_daftar(NskDaftar *d) {
         free(d);
     }
 }
+static inline void nsk_lepas_wadah(NskDaftar **d) { nsk_hapus_daftar(*d); }
 static void nsk_tunda_daftar(NskDaftar ***p) {
     nsk_hapus_daftar(**p);
     **p = NULL;

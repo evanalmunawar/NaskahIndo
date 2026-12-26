@@ -414,10 +414,23 @@ func (p *parser) perintah() (*Perintah, error) {
 	return c, nil
 }
 
-// ulangi membaca "i dari a sampai b:" beserta bloknya.
+// ulangi membaca "i dari a sampai b:" atau "x dalam d:" beserta bloknya.
 func (p *parser) ulangi() (*Perintah, error) {
 	bentuk := "bentuknya 'ulangi i dari 1 sampai 5:'"
 	nama := p.maju()
+	// 'dalam' hanya istimewa di sini, jadi tetap boleh dipakai sebagai nama.
+	if nama.Jenis == lexer.Nama && p.lihat().Isi == "dalam" {
+		p.maju()
+		c := &Perintah{Jenis: "ulangi_dalam", Nama: nama.Isi}
+		var err error
+		if c.Nilai, err = p.ekspresi(); err != nil {
+			return nil, err
+		}
+		if c.Maka, err = p.blok(); err != nil {
+			return nil, err
+		}
+		return c, nil
+	}
 	if nama.Jenis != lexer.Nama || !p.adalah("dari") {
 		return nil, p.salah(bentuk)
 	}

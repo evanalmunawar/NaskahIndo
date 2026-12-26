@@ -113,7 +113,7 @@ func cekPerulangan(daftar []*parser.Perintah, dalam bool) error {
 		if (c.Jenis == "berhenti" || c.Jenis == "lewati") && !dalam {
 			return fmt.Errorf("baris %d: '%s' hanya bisa dipakai di dalam perulangan", c.Nilai.Baris, c.Jenis)
 		}
-		ulang := dalam || c.Jenis == "selama" || c.Jenis == "ulangi"
+		ulang := dalam || c.Jenis == "selama" || c.Jenis == "ulangi" || c.Jenis == "ulangi_dalam"
 		if err := cekPerulangan(c.Maka, ulang); err != nil {
 			return err
 		}
@@ -250,6 +250,27 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 			c.Nomor = v.jumlah
 			v.jumlah++
 			v.nama[c.Nama] = variabel{c.Nomor, "angka"}
+			err := v.blok(c.Maka)
+			delete(v.nama, c.Nama)
+			if err != nil {
+				return err
+			}
+		case "ulangi_dalam":
+			isi := ""
+			switch t := c.Nilai.Tipe; {
+			case adalahDaftar(t):
+				isi = strings.TrimPrefix(t, "daftar ")
+			case adalahKamus(t):
+				isi, _ = bagianKamus(t) // kamus diulang per kunci
+			default:
+				return fmt.Errorf("baris %d: 'ulangi ... dalam' hanya untuk daftar dan kamus", c.Nilai.Baris)
+			}
+			if _, ada := v.nama[c.Nama]; ada {
+				return fmt.Errorf("baris %d: nama %q sudah dipakai variabel lain", c.Nilai.Baris, c.Nama)
+			}
+			c.Nomor = v.jumlah
+			v.jumlah++
+			v.nama[c.Nama] = variabel{c.Nomor, isi}
 			err := v.blok(c.Maka)
 			delete(v.nama, c.Nama)
 			if err != nil {

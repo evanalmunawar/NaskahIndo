@@ -7,6 +7,7 @@
 - Percabangan: `jika`, `atau jika`, `lainnya`. Variabel yang dibuat di dalam blok hanya berlaku di blok itu.
 - Perbandingan `== != < > <= >=`, logika `dan atau bukan`, nilai `benar salah`.
 - Perulangan: `ulangi i dari 1 sampai 5:` (angka terakhir ikut) dan `selama syarat:`.
+- Ulangi isi: `ulangi x dalam d:` untuk daftar, atau per kunci untuk kamus.
 - Di dalam perulangan, `berhenti` keluar dari perulangan terdalam dan `lewati` lanjut ke putaran berikutnya.
 - Fungsi: `fungsi tambah(a: angka, b: angka) -> angka:` dengan `hasil`. Tanpa `->` berarti tidak mengembalikan nilai.
 - Fungsi bawaan: `tanya_teks`, `tanya_angka`, `tanya_desimal`, `acak(dari, sampai)`.

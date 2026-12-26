@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- `ulangi x dalam d` untuk daftar dan kamus.
 - Memori teks kini diurus otomatis; `sementara` tidak lagi diperlukan.
 - `sementara` kini membebaskan potongan `pisah` dan `baca_baris`, dan kamus tidak lagi menyalin kunci yang sudah ada.
 - Kamus (pasangan kunci dan nilai) dengan `ada` dan `kunci`.

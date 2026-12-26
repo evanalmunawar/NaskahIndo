@@ -191,6 +191,8 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			blok(b, c.Maka)
 			labelLewati = luar
 			b.WriteString("    }\n")
+		case c.Jenis == "ulangi_dalam":
+			ulangiDalam(b, c)
 		case c.Jenis == "ulangi":
 			// Batas dihitung sekali; keluar sebelum pencacah bisa meluap.
 			n := c.Nomor

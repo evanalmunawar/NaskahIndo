@@ -4,8 +4,6 @@ fungsi utama():
     harga["beras"] = 75.000
     harga["telur"] = 28.500
 
-    barang = kunci(harga)
-    ulangi i dari 0 sampai panjang(barang) - 1:
-        tampilkan barang[i] + ": " + rupiah(harga[barang[i]])
-    bebaskan(barang)
+    ulangi nama dalam harga:
+        tampilkan nama + ": " + rupiah(harga[nama])
     bebaskan(harga)
