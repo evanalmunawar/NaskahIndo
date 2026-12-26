@@ -5,7 +5,8 @@ import "naskahindo/internal/parser"
 // teksOtomatisC menghitung berapa tempat yang memakai tiap teks buatan program.
 // Teks yang tidak tercatat (tulisan langsung di kode) dibiarkan saja.
 const teksOtomatisC = `
-typedef struct NskCatatan { const char *s; size_t pakai; struct NskCatatan *lanjut; } NskCatatan;
+/* panjang dan muat hanya terisi (muat > 0) untuk teks yang pernah disambung di tempat. */
+typedef struct NskCatatan { const char *s; size_t pakai; struct NskCatatan *lanjut; size_t panjang, muat; } NskCatatan;
 static NskCatatan **nsk_tabel = NULL;
 static size_t nsk_muat_tabel = 0, nsk_jumlah_teks = 0;
 /* Teks yang ditahan sampai perintah yang sedang berjalan selesai. */
@@ -42,7 +43,7 @@ static const char *nsk_daftarkan(const char *s) {
     NskCatatan *c = malloc(sizeof *c);
     if (!c) exit(1);
     size_t i = nsk_sidik(s, nsk_muat_tabel);
-    *c = (NskCatatan){s, 0, nsk_tabel[i]};
+    *c = (NskCatatan){s, 0, nsk_tabel[i], 0, 0};
     nsk_tabel[i] = c;
     nsk_jumlah_teks++;
     return s;

@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Menyambung teks berulang (`s += x`) jauh lebih cepat karena teks dipanjangkan di tempat.
 - Konstanta global, dan `ulangi c dalam s` untuk membaca teks per huruf.
 - Daftar di dalam daftar, seperti `daftar daftar angka`.
 - `+=`, `-=`, `*=`, `/=`, `%=`, serta `langkah` untuk hitung mundur dan melompat di `ulangi`.

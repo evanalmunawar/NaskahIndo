@@ -254,6 +254,10 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			switch {
 			case e.Tipe == "teks" && c.Baru:
 				fmt.Fprintf(b, "    const char *nsk_v%d __attribute__((cleanup(nsk_lepas_var))) = nsk_pegang(%s);\n", c.Nomor, ekspresi(e))
+			case e.Tipe == "teks" && bagianSambung(e, c.Nomor) != nil:
+				for _, x := range bagianSambung(e, c.Nomor) {
+					fmt.Fprintf(b, "    nsk_sambung_teks(&nsk_v%d, %s);\n", c.Nomor, ekspresi(x))
+				}
 			case e.Tipe == "teks":
 				fmt.Fprintf(b, "    nsk_ganti_teks(&nsk_v%d, %s);\n", c.Nomor, ekspresi(e))
 			default:
@@ -293,6 +297,38 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 		}
 		b.WriteString("    nsk_bersih(nsk_tanda);\n")
 	}
+}
+
+// bagianSambung mengenali "s = s + a + b" (termasuk "s += a") dan memberi a, b.
+// Hasilnya nil bila bentuknya lain.
+func bagianSambung(e *parser.Ekspresi, nomor int) []*parser.Ekspresi {
+	var bagian []*parser.Ekspresi
+	for e.Op == "+" && e.Tipe == "teks" {
+		bagian = append([]*parser.Ekspresi{e.Kanan}, bagian...)
+		e = e.Kiri
+	}
+	if len(bagian) == 0 || e.Op != "var" || e.Nomor != nomor {
+		return nil
+	}
+	// Pada "s + a + s", s yang kedua harus berisi nilai lama.
+	for _, x := range bagian {
+		if len(bagian) > 1 && memakai(x, nomor) {
+			return nil
+		}
+	}
+	return bagian
+}
+
+func memakai(e *parser.Ekspresi, nomor int) bool {
+	if e == nil {
+		return false
+	}
+	for _, a := range e.Arg {
+		if memakai(a, nomor) {
+			return true
+		}
+	}
+	return e.Op == "var" && e.Nomor == nomor || memakai(e.Kiri, nomor) || memakai(e.Kanan, nomor)
 }
 
 // ekspresi menulis kode C. C tidak menjamin urutan hitung, jadi bila ada

@@ -10,6 +10,39 @@ static const char *nsk_gabung(const char *a, const char *b) {
     memcpy(s + x, b, y + 1);
     return s;
 }
+/* s += b. Bila variabel ini satu-satunya pemakai teksnya, teks dipanjangkan di
+   tempat dengan ruang cadangan. Bila tidak, dibuat teks baru. */
+static void nsk_sambung_teks(const char **tempat, const char *b) {
+    NskCatatan **c = nsk_cari(*tempat);
+    if (!c || (*c)->pakai != 1) {
+        nsk_ganti_teks(tempat, nsk_daftarkan(nsk_gabung(*tempat, b)));
+        return;
+    }
+    NskCatatan *r = *c;
+    if (!r->muat) {
+        r->panjang = strlen(r->s);
+        r->muat = r->panjang + 1;
+    }
+    int diri = b == r->s; /* s += s */
+    size_t n = diri ? r->panjang : strlen(b), perlu = r->panjang + n + 1;
+    char *s = (char *)r->s;
+    if (perlu > r->muat) {
+        size_t muat = r->muat;
+        while (muat < perlu) muat *= 2;
+        *c = r->lanjut; /* alamat bisa pindah, jadi catatannya dipasang ulang */
+        s = realloc(s, muat);
+        if (!s) { fputs("memori habis\n", stderr); exit(1); }
+        size_t i = nsk_sidik(s, nsk_muat_tabel);
+        r->s = s;
+        r->muat = muat;
+        r->lanjut = nsk_tabel[i];
+        nsk_tabel[i] = r;
+        *tempat = s;
+    }
+    memcpy(s + r->panjang, diri ? s : b, n);
+    r->panjang += n;
+    s[r->panjang] = '\0';
+}
 static int64_t nsk_panjang_teks(const char *s) {
     int64_t n = 0;
     for (; *s; s++) n += (*s & 0xC0) != 0x80; /* hitung huruf UTF-8, bukan byte */
