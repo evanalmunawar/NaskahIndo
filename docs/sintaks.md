@@ -21,6 +21,8 @@
 - Memori: `bebaskan(x)` untuk daftar dan struktur. `tunda bebaskan(x)` menjalankannya saat blok selesai. Isi di dalamnya tidak ikut dibebaskan.
 - Tanggal: `tanggal(hari, bulan, tahun)`, `sekarang()`, `selisih_hari(a, b)`, `format(t, "HH/BB/TTTT")`. Dalam pola, huruf `H`, `B`, `T` selalu dianggap kode. `rupiah(x)` menghasilkan teks.
 - Teks: gabung dengan `+`, ubah nilai lain dengan `teks(x)`, hitung huruf dengan `panjang(s)`.
+- Ambil huruf: `s[0]` menghasilkan teks berisi satu huruf (mulai dari 0, tidak bisa diganti). Untuk membaca banyak huruf dari teks panjang, pakai `pisah(s, "")` sekali lalu ambil dari daftarnya.
+- Keluar: `keluar(kode)` menghentikan program dengan kode 0 sampai 255.
 - Pecah teks: `pisah("a;b", ";")` menghasilkan `daftar teks`.
 - Kamus: `h = kamus(teks, angka)`, `h["a"] = 1`, `h["a"]`, `ada(h, "a")`, `hapus(h, "a")`, `panjang(h)`, `kunci(h)` (urut sesuai dimasukkan). Kunci `teks` atau `angka`; nilai tipe dasar atau struktur. Tipe parameter ditulis `kamus(teks, angka)`.
 - Cek sebelum mengubah: `bisa_angka(s)` dan `bisa_desimal(s)` bernilai `benar` bila `angka(s)` atau `desimal(s)` akan berhasil.

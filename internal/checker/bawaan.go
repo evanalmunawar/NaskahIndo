@@ -44,6 +44,7 @@ var bawaan = map[string]*parser.Fungsi{
 	"tanya_teks":    buat("tanya_teks", "teks", "teks"),
 	"tanya_angka":   buat("tanya_angka", "angka", "teks"),
 	"tanya_desimal": buat("tanya_desimal", "desimal", "teks"),
+	"keluar":        buat("keluar", "", "angka"),
 	"argumen":       buat("argumen", "daftar teks"),
 	"acak":          buat("acak", "angka", "angka", "angka"),
 }

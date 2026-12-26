@@ -388,6 +388,9 @@ func operasi(e *parser.Ekspresi, a, b string) string {
 			return "nsk_catat(nsk_gabung(" + a + ", " + b + "))"
 		}
 	case "indeks":
+		if e.Kiri.Tipe == "teks" {
+			return fmt.Sprintf("nsk_catat(nsk_huruf(%s, %s, %d))", a, b, e.Baris)
+		}
 		x := fmt.Sprintf("nsk_ambil(%s, %s, %d)->%s", a, b, e.Baris, kolom(e.Tipe))
 		if adalahKamus(e.Kiri.Tipe) {
 			x = fmt.Sprintf("nsk_baca_kunci(%s, %s, %d)->%s", a, nilaiKamus(e.Kanan.Tipe, b), e.Baris, kolom(e.Tipe))

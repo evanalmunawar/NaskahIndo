@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- `s[i]` untuk mengambil satu huruf, `pisah(s, "")` untuk memecah per huruf, dan `keluar(kode)`.
 - Lexer yang ditulis dengan NaskahIndo di `alat/lexer.nsk`, hasilnya dibandingkan dengan lexer Go lewat uji.
 - Karakter khusus `\\r` dalam teks.
 - `argumen()` untuk membaca argumen baris perintah; `naskah jalan` meneruskannya ke program.

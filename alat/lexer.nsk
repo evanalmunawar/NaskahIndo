@@ -1,9 +1,6 @@
 # Lexer NaskahIndo yang ditulis dengan NaskahIndo.
 # Pemakaian: naskah jalan alat/lexer.nsk file.nsk
 
-pustaka "stdlib.h":
-    fungsi exit(kode: angka)
-
 struktur Token:
     jenis: teks
     isi: teks
@@ -11,16 +8,13 @@ struktur Token:
 
 fungsi galat(baris: angka, pesan: teks):
     tampilkan "baris " + teks(baris) + ": " + pesan
-    exit(1)
+    keluar(1)
 
 fungsi adalah_huruf(c: teks) -> logika:
     hasil posisi("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_", c) >= 0
 
 fungsi adalah_digit(c: teks) -> logika:
     hasil posisi("0123456789", c) >= 0
-
-fungsi huruf_ke(s: teks, i: angka) -> teks:
-    hasil potong(s, i, i)
 
 fungsi kata_kunci(kata: teks) -> logika:
     semua = " fungsi hasil struktur tampilkan jika atau lainnya ulangi dari sampai selama dan bukan benar salah kosong tunda pakai pustaka tautkan sementara berhenti lewati "
@@ -36,7 +30,7 @@ fungsi angka_sah(s: teks) -> logika:
     ribuan = pisah(bagian[0], ".")
     jika panjang(ribuan) == 1:
         hasil benar
-    jika panjang(ribuan[0]) > 3 atau huruf_ke(ribuan[0], 0) == "0":
+    jika panjang(ribuan[0]) > 3 atau ribuan[0][0] == "0":
         hasil salah
     ulangi i dari 1 sampai panjang(ribuan) - 1:
         jika panjang(ribuan[i]) != 3:
@@ -44,10 +38,11 @@ fungsi angka_sah(s: teks) -> logika:
     hasil benar
 
 fungsi pindai_baris(t: daftar Token, s: teks, no: angka):
-    n = panjang(s)
+    h = pisah(s, "")
+    n = panjang(h)
     p = 0
     selama p < n:
-        c = huruf_ke(s, p)
+        c = h[p]
         awal = p
         jika c == " " atau c == "\t":
             p = p + 1
@@ -55,7 +50,7 @@ fungsi pindai_baris(t: daftar Token, s: teks, no: angka):
             p = n
         atau jika adalah_huruf(c):
             selama p < n:
-                d = huruf_ke(s, p)
+                d = h[p]
                 jika bukan (adalah_huruf(d) atau adalah_digit(d)):
                     berhenti
                 p = p + 1
@@ -66,11 +61,11 @@ fungsi pindai_baris(t: daftar Token, s: teks, no: angka):
                 tambahkan(t, Token("NAMA", kata, no))
         atau jika adalah_digit(c):
             selama p < n:
-                d = huruf_ke(s, p)
+                d = h[p]
                 jika adalah_digit(d):
                     p = p + 1
                 atau jika (d == "." atau d == ",") dan p + 1 < n:
-                    jika bukan adalah_digit(huruf_ke(s, p + 1)):
+                    jika bukan adalah_digit(h[p + 1]):
                         berhenti
                     p = p + 1
                 lainnya:
@@ -83,11 +78,11 @@ fungsi pindai_baris(t: daftar Token, s: teks, no: angka):
             p = p + 1
             isi = ""
             selama p < n:
-                d = huruf_ke(s, p)
+                d = h[p]
                 jika d == "\"":
                     berhenti
                 jika d == "\\" dan p + 1 < n:
-                    e = huruf_ke(s, p + 1)
+                    e = h[p + 1]
                     ganjil = benar
                     jika e == "n":
                         isi = isi + "\n"
@@ -128,24 +123,25 @@ fungsi pindai(sumber: teks) -> daftar Token:
     ulangi i dari 0 sampai panjang(semua) - 1:
         s = semua[i]
         no = i + 1
-        panjang_s = panjang(s)
+        h = pisah(s, "")
+        panjang_s = panjang(h)
         spasi = 0
         selama spasi < panjang_s:
-            jika huruf_ke(s, spasi) != " ":
+            jika h[spasi] != " ":
                 berhenti
             spasi = spasi + 1
         p = spasi
         selama p < panjang_s:
-            c = huruf_ke(s, p)
+            c = h[p]
             jika c != " " dan c != "\t":
                 berhenti
             p = p + 1
         # Baris kosong dan komentar tidak memengaruhi indentasi.
         jika p == panjang_s:
             lewati
-        jika huruf_ke(s, p) == "#":
+        jika h[p] == "#":
             lewati
-        jika huruf_ke(s, spasi) == "\t":
+        jika h[spasi] == "\t":
             galat(no, "pakai spasi, bukan tab")
         jika spasi > indentasi[panjang(indentasi) - 1]:
             tambahkan(indentasi, spasi)
@@ -175,6 +171,6 @@ fungsi utama():
     a = argumen()
     jika panjang(a) != 1:
         tampilkan "pemakaian: lexer file.nsk"
-        exit(1)
+        keluar(1)
     ulangi k dalam pindai(baca_file(a[0])):
         tampilkan rata(teks(k.baris), 3, benar) + "  " + rata(k.jenis, 10, salah) + " " + k.isi

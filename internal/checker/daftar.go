@@ -49,8 +49,12 @@ func (v *pemeriksa) indeks(e *parser.Ekspresi) error {
 		e.Tipe = nilai
 		return nil
 	}
+	if e.Kiri.Tipe == "teks" && e.Kanan.Tipe == "angka" {
+		e.Tipe = "teks"
+		return nil
+	}
 	if !adalahDaftar(e.Kiri.Tipe) || e.Kanan.Tipe != "angka" {
-		return fmt.Errorf("baris %d: bentuknya daftar[angka bulat]", e.Baris)
+		return fmt.Errorf("baris %d: bentuknya daftar[angka bulat] atau teks[angka bulat]", e.Baris)
 	}
 	e.Tipe = strings.TrimPrefix(e.Kiri.Tipe, "daftar ")
 	return nil

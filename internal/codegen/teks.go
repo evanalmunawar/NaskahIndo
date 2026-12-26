@@ -28,6 +28,15 @@ static char *nsk_salin_bagian(const char *s, size_t n) {
     baru[n] = '\0';
     return baru;
 }
+/* s[i]: satu huruf, mulai dari 0. */
+static const char *nsk_huruf(const char *s, int64_t i, int baris) {
+    const char *awal = i < 0 ? "" : nsk_huruf_ke(s, i);
+    if (!*awal) {
+        fprintf(stderr, "baris %d: nomor %" PRId64 " di luar teks (panjang %" PRId64 ")\n", baris, i, nsk_panjang_teks(s));
+        exit(1);
+    }
+    return nsk_salin_bagian(awal, (size_t)(nsk_huruf_ke(awal, 1) - awal));
+}
 /* Huruf dari nomor 'dari' sampai 'sampai', keduanya ikut. */
 static const char *nsk_potong(const char *s, int64_t dari, int64_t sampai) {
     int64_t n = nsk_panjang_teks(s);

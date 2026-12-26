@@ -54,8 +54,20 @@ static NskDaftar *nsk_baca_baris(const char *nama) {
 }
 static NskDaftar *nsk_pisah(const char *s, const char *pemisah) {
     size_t l = strlen(pemisah);
-    if (!l) { fputs("pisah: pemisah tidak boleh kosong\n", stderr); exit(1); }
     NskDaftar *d = nsk_baru();
+    if (!l) { /* pemisah kosong: satu huruf per isi */
+        while (*s) {
+            size_t isi = 1;
+            while ((s[isi] & 0xC0) == 0x80) isi++;
+            char *bagian = malloc(isi + 1);
+            if (!bagian) exit(1);
+            memcpy(bagian, s, isi);
+            bagian[isi] = '\0';
+            nsk_tambahkan_potongan(d, bagian);
+            s += isi;
+        }
+        return d;
+    }
     for (;;) {
         const char *q = strstr(s, pemisah);
         size_t isi = q ? (size_t)(q - s) : strlen(s);

@@ -91,7 +91,7 @@ func Periksa(p *parser.Program) error {
 func pastiHasil(daftar []*parser.Perintah) bool {
 	for _, c := range daftar {
 		if c.Jenis == "hasil" || c.Jenis == "jika" && pastiHasil(c.Maka) && pastiHasil(c.Lain) ||
-			c.Jenis == "sementara" && pastiHasil(c.Maka) {
+			c.Jenis == "sementara" && pastiHasil(c.Maka) || c.Jenis == "panggil" && c.Nilai.Isi == "keluar" {
 			return true
 		}
 	}
@@ -185,6 +185,9 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 		if c.Jenis == "isi_bagian" {
 			if err := v.periksa(c.Target); err != nil {
 				return err
+			}
+			if c.Target.Op == "indeks" && c.Target.Kiri.Tipe == "teks" {
+				return fmt.Errorf("baris %d: huruf di dalam teks tidak bisa diganti, buat teks baru", c.Nilai.Baris)
 			}
 			if err := v.periksa(c.Nilai); err != nil {
 				return err

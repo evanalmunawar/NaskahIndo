@@ -2,6 +2,13 @@ package codegen
 
 // bawaan berisi kode C untuk fungsi bawaan.
 const bawaan = `
+_Noreturn static void nsk_keluar(int64_t kode) {
+    if (kode < 0 || kode > 255) {
+        fputs("keluar: kode harus 0 sampai 255\n", stderr);
+        exit(1);
+    }
+    exit((int)kode);
+}
 /* Argumen baris perintah, tanpa nama program. */
 static int nsk_argc;
 static char **nsk_argv;
