@@ -9,8 +9,9 @@
 - Perbandingan `== != < > <= >=`, logika `dan atau bukan`, nilai `benar salah`.
 - Perulangan: `ulangi i dari 1 sampai 5:` (angka terakhir ikut) dan `selama syarat:`. Tambahkan `langkah n` untuk melompat atau mundur: `ulangi i dari 10 sampai 1 langkah -1:`. Tanpa `langkah`, perulangan hanya maju.
 - Singkatan: `x += 1`, juga `-=`, `*=`, `/=`, `%=`, termasuk untuk `d[i]` dan `p.skor`. `/=` hanya untuk `desimal`.
-- Ulangi isi: `ulangi x dalam d:` untuk daftar, atau per kunci untuk kamus.
+- Ulangi isi: `ulangi x dalam d:` untuk daftar, per kunci untuk kamus, atau per huruf untuk teks.
 - Di dalam perulangan, `berhenti` keluar dari perulangan terdalam dan `lewati` lanjut ke putaran berikutnya.
+- Konstanta: tulis di luar fungsi, misalnya `BATAS = 100`. Isinya harus angka, desimal, teks, `benar`, atau `salah` yang ditulis langsung. Tidak bisa diubah, dan namanya tidak bisa dipakai variabel lain.
 - Fungsi: `fungsi tambah(a: angka, b: angka) -> angka:` dengan `hasil`. Tanpa `->` berarti tidak mengembalikan nilai.
 - Fungsi bawaan: `tanya_teks`, `tanya_angka`, `tanya_desimal`, `acak(dari, sampai)`.
 - Argumen baris perintah: `argumen()` menghasilkan `daftar teks` berisi kata yang ditulis sesudah nama program.

@@ -7,9 +7,13 @@ import (
 	"naskahindo/internal/parser"
 )
 
-// ulangiDalam menulis "ulangi x dalam d" untuk daftar dan kamus.
+// ulangiDalam menulis "ulangi x dalam d" untuk daftar, kamus, dan teks.
 func ulangiDalam(b *strings.Builder, c *parser.Perintah) {
 	d, n := c.Nilai, c.Nomor
+	if d.Tipe == "teks" {
+		ulangiHuruf(b, c)
+		return
+	}
 	kamus := adalahKamus(d.Tipe)
 	var tipe string
 	if kamus {
@@ -44,6 +48,20 @@ func ulangiDalam(b *strings.Builder, c *parser.Perintah) {
 	} else {
 		fmt.Fprintf(b, "    %s nsk_v%d = %s;\n", tipeC(tipe), n, x)
 	}
+	luar := labelLewati
+	labelLewati = "" // 'continue' sudah cukup
+	blok(b, c.Maka)
+	labelLewati = luar
+	b.WriteString("    }\n    }\n")
+}
+
+// ulangiHuruf menulis "ulangi c dalam s". Teksnya dipegang sampai selesai,
+// jadi mengisi ulang variabel asal di dalam perulangan tetap aman.
+func ulangiHuruf(b *strings.Builder, c *parser.Perintah) {
+	n := c.Nomor
+	fmt.Fprintf(b, "    {\n    const char *nsk_w%d __attribute__((cleanup(nsk_lepas_var))) = nsk_pegang(%s);\n", n, ekspresi(c.Nilai))
+	fmt.Fprintf(b, "    for (const char *nsk_p%d = nsk_w%d; *nsk_p%d;) {\n    nsk_bersih(nsk_tanda);\n", n, n, n)
+	fmt.Fprintf(b, "    const char *nsk_v%d __attribute__((cleanup(nsk_lepas_var))) = nsk_pegang(nsk_catat(nsk_huruf_lanjut(&nsk_p%d)));\n", n, n)
 	luar := labelLewati
 	labelLewati = "" // 'continue' sudah cukup
 	blok(b, c.Maka)

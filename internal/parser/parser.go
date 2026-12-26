@@ -65,6 +65,14 @@ type Struktur struct {
 	Baris int
 }
 
+// Konstanta adalah "NAMA = nilai" di luar fungsi.
+type Konstanta struct {
+	Berkas string // nama file modul, kosong untuk file utama
+	Nama   string
+	Nilai  *Ekspresi
+	Baris  int
+}
+
 // Program adalah daftar semua fungsi.
 type Program struct {
 	Grafis   bool     // memakai fungsi grafis, diisi oleh checker
@@ -72,6 +80,8 @@ type Program struct {
 	Struktur []*Struktur
 	Fungsi   []*Fungsi
 	Pustaka  []*Pustaka
+
+	Konstanta []*Konstanta
 }
 
 type parser struct {
@@ -127,6 +137,19 @@ func Urai(token []lexer.Token) (*Program, error) {
 				return nil, err
 			}
 			prog.Struktur = append(prog.Struktur, s)
+			continue
+		}
+		if p.lihat().Jenis == lexer.Nama && p.token[p.pos+1].Isi == "=" {
+			nama := p.maju()
+			p.maju()
+			nilai, err := p.ekspresi()
+			if err != nil {
+				return nil, err
+			}
+			if p.maju().Jenis != lexer.BarisBaru {
+				return nil, fmt.Errorf("baris %d: ada sisa tulisan setelah nilai konstanta", nama.Baris)
+			}
+			prog.Konstanta = append(prog.Konstanta, &Konstanta{Nama: nama.Isi, Nilai: nilai, Baris: nama.Baris})
 			continue
 		}
 		f, err := p.fungsi()

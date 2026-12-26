@@ -22,7 +22,9 @@ type pemeriksa struct {
 	fungsi   map[string]int
 	luar     map[string]*parser.Fungsi // fungsi dari pustaka C
 	daftar   []*parser.Fungsi
-	kini     *parser.Fungsi // fungsi yang sedang diperiksa
+
+	konstanta map[string]*parser.Ekspresi
+	kini      *parser.Fungsi // fungsi yang sedang diperiksa
 }
 
 // Periksa menentukan tipe setiap ekspresi, variabel, dan fungsi.
@@ -49,6 +51,9 @@ func Periksa(p *parser.Program) error {
 	if err := v.daftarPustaka(p); err != nil {
 		return err
 	}
+	if err := v.daftarKonstanta(p); err != nil {
+		return err
+	}
 	for _, f := range p.Fungsi {
 		if err := cekPerulangan(f.Isi, false); err != nil {
 			if f.Berkas != "" {
@@ -69,6 +74,9 @@ func Periksa(p *parser.Program) error {
 			}
 			if _, ada := v.nama[a.Nama]; ada {
 				return fmt.Errorf("baris %d: parameter %q ditulis dua kali", f.Baris, a.Nama)
+			}
+			if err := v.bolehJadiNama(a.Nama, f.Baris); err != nil {
+				return err
 			}
 			a.Nomor = v.jumlah
 			v.jumlah++
@@ -258,6 +266,9 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 			if _, ada := v.nama[c.Nama]; ada {
 				return fmt.Errorf("baris %d: nama %q sudah dipakai variabel lain", c.Nilai.Baris, c.Nama)
 			}
+			if err := v.bolehJadiNama(c.Nama, c.Nilai.Baris); err != nil {
+				return err
+			}
 			c.Nomor = v.jumlah
 			v.jumlah++
 			v.nama[c.Nama] = variabel{c.Nomor, "angka"}
@@ -269,15 +280,20 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 		case "ulangi_dalam":
 			isi := ""
 			switch t := c.Nilai.Tipe; {
+			case t == "teks":
+				isi = "teks" // per huruf
 			case adalahDaftar(t):
 				isi = strings.TrimPrefix(t, "daftar ")
 			case adalahKamus(t):
 				isi, _ = bagianKamus(t) // kamus diulang per kunci
 			default:
-				return fmt.Errorf("baris %d: 'ulangi ... dalam' hanya untuk daftar dan kamus", c.Nilai.Baris)
+				return fmt.Errorf("baris %d: 'ulangi ... dalam' hanya untuk daftar, kamus, dan teks", c.Nilai.Baris)
 			}
 			if _, ada := v.nama[c.Nama]; ada {
 				return fmt.Errorf("baris %d: nama %q sudah dipakai variabel lain", c.Nilai.Baris, c.Nama)
+			}
+			if err := v.bolehJadiNama(c.Nama, c.Nilai.Baris); err != nil {
+				return err
 			}
 			c.Nomor = v.jumlah
 			v.jumlah++
@@ -288,6 +304,9 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 				return err
 			}
 		case "isi":
+			if err := v.bolehJadiNama(c.Nama, c.Nilai.Baris); err != nil {
+				return err
+			}
 			lama, ada := v.nama[c.Nama]
 			if !ada {
 				if c.Nilai.Tipe == "kosong" {
@@ -328,6 +347,12 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		}
 	case "var":
 		x, ada := v.nama[e.Isi]
+		if k := v.konstanta[e.Isi]; k != nil && !ada {
+			baris := e.Baris
+			*e = *k // pemakaian konstanta sama dengan menulis nilainya
+			e.Baris = baris
+			return nil
+		}
 		if !ada {
 			return salah(fmt.Sprintf("variabel %q belum dibuat", e.Isi))
 		}

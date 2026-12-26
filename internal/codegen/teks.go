@@ -37,6 +37,12 @@ static const char *nsk_huruf(const char *s, int64_t i, int baris) {
     }
     return nsk_salin_bagian(awal, (size_t)(nsk_huruf_ke(awal, 1) - awal));
 }
+/* Ambil satu huruf lalu geser penunjuk ke huruf berikutnya. */
+static const char *nsk_huruf_lanjut(const char **p) {
+    const char *awal = *p;
+    *p = nsk_huruf_ke(awal, 1);
+    return nsk_salin_bagian(awal, (size_t)(*p - awal));
+}
 /* Huruf dari nomor 'dari' sampai 'sampai', keduanya ikut. */
 static const char *nsk_potong(const char *s, int64_t dari, int64_t sampai) {
     int64_t n = nsk_panjang_teks(s);

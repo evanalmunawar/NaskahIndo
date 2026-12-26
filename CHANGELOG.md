@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Konstanta global, dan `ulangi c dalam s` untuk membaca teks per huruf.
 - Daftar di dalam daftar, seperti `daftar daftar angka`.
 - `+=`, `-=`, `*=`, `/=`, `%=`, serta `langkah` untuk hitung mundur dan melompat di `ulangi`.
 - `s[i]` untuk mengambil satu huruf, `pisah(s, "")` untuk memecah per huruf, dan `keluar(kode)`.

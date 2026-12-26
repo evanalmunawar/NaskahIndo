@@ -1,6 +1,8 @@
 # Lexer NaskahIndo yang ditulis dengan NaskahIndo.
 # Pemakaian: naskah jalan alat/lexer.nsk file.nsk
 
+KATA_KUNCI = " fungsi hasil struktur tampilkan jika atau lainnya ulangi dari sampai selama dan bukan benar salah kosong tunda pakai pustaka tautkan sementara berhenti lewati "
+
 struktur Token:
     jenis: teks
     isi: teks
@@ -17,8 +19,7 @@ fungsi adalah_digit(c: teks) -> logika:
     hasil posisi("0123456789", c) >= 0
 
 fungsi kata_kunci(kata: teks) -> logika:
-    semua = " fungsi hasil struktur tampilkan jika atau lainnya ulangi dari sampai selama dan bukan benar salah kosong tunda pakai pustaka tautkan sementara berhenti lewati "
-    hasil posisi(semua, " " + kata + " ") >= 0
+    hasil posisi(KATA_KUNCI, " " + kata + " ") >= 0
 
 # Benar bila titik ribuan dan koma desimal ditulis dengan sah.
 fungsi angka_sah(s: teks) -> logika:
