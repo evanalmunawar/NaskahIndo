@@ -102,11 +102,11 @@ func Hasilkan(p *parser.Program) string {
 	}
 	b.WriteString(pustakaC)
 	b.WriteString(memoriC)
-	b.WriteString(sementaraC)
+	b.WriteString(teksOtomatisC)
 	b.WriteString(tanggalC)
 	b.WriteString(teksC)
 	b.WriteString(daftarC)
-	b.WriteString(sementaraDaftarC)
+	b.WriteString(potonganC)
 	b.WriteString(kamusC)
 	b.WriteString(tundaDaftarC)
 	definisi(&b, p.Struktur)
@@ -140,6 +140,12 @@ func Hasilkan(p *parser.Program) string {
 	}
 	for i, f := range p.Fungsi {
 		b.WriteString(kepala[i] + " {\n")
+		b.WriteString("    size_t nsk_tanda = nsk_banyak; (void)nsk_tanda;\n")
+		for _, a := range f.Param {
+			if a.Tipe == "teks" {
+				fmt.Fprintf(&b, "    nsk_pegang(nsk_v%d);\n    const char **nsk_j%d __attribute__((cleanup(nsk_lepas_param))) = &nsk_v%d;\n", a.Nomor, a.Nomor, a.Nomor)
+			}
+		}
 		blok(&b, f.Isi)
 		b.WriteString("}\n")
 	}
@@ -161,7 +167,10 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 		case c.Jenis == "lewati":
 			fmt.Fprintf(b, "    goto %s;\n", labelLewati)
 		case c.Jenis == "sementara":
-			sementara(b, c)
+			// Teks sudah diurus otomatis; blok ini hanya membatasi nama variabel.
+			b.WriteString("    {\n")
+			blok(b, c.Maka)
+			b.WriteString("    }\n")
 		case c.Jenis == "jika":
 			fmt.Fprintf(b, "    if (%s) {\n", ekspresi(e))
 			blok(b, c.Maka)
@@ -172,17 +181,13 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			bebaskan(b, c)
 		case c.Jenis == "panggil":
 			fmt.Fprintf(b, "    %s;\n", ekspresi(e))
-		case c.Jenis == "hasil" && e.Tipe == "daftar teks" && blokLuar != "":
-			fmt.Fprintf(b, "    return %s;\n", awet(e))
-		case c.Jenis == "hasil" && e.Tipe == "teks" && blokLuar != "":
-			// Hasil disalin dulu, lalu diserahkan ke blok milik pemanggil.
-			fmt.Fprintf(b, "    return %s.bawa = nsk_awet(%s);\n", blokLuar, ekspresi(e))
 		case c.Jenis == "hasil":
-			fmt.Fprintf(b, "    return %s;\n", ekspresi(e))
+			fmt.Fprintf(b, "    return %s;\n", titip(e.Tipe, ekspresi(e)))
 		case c.Jenis == "selama":
 			fmt.Fprintf(b, "    while (%s) {\n", ekspresi(e))
 			luar := labelLewati
 			labelLewati = ""
+			b.WriteString("    nsk_bersih(nsk_tanda);\n")
 			blok(b, c.Maka)
 			labelLewati = luar
 			b.WriteString("    }\n")
@@ -195,7 +200,9 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			// 'continue' akan melewati pemeriksaan batas, jadi 'lewati' melompat ke sini.
 			luar := labelLewati
 			labelLewati = fmt.Sprintf("nsk_lewat%d", n)
+			b.WriteString("    { nsk_bersih(nsk_tanda);\n")
 			blok(b, c.Maka)
+			b.WriteString("    }\n")
 			fmt.Fprintf(b, "    %s:;\n", labelLewati)
 			labelLewati = luar
 			fmt.Fprintf(b, "    if (nsk_i%d == nsk_b%d) break;\n    }\n    }\n", n, n)
@@ -204,19 +211,29 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 			if c.Baru {
 				jenis = tipeC(e.Tipe) + " "
 			}
-			nilai := ekspresi(e)
-			if c.Keluar {
-				nilai = awet(e)
+			switch {
+			case e.Tipe == "teks" && c.Baru:
+				fmt.Fprintf(b, "    const char *nsk_v%d __attribute__((cleanup(nsk_lepas_var))) = nsk_pegang(%s);\n", c.Nomor, ekspresi(e))
+			case e.Tipe == "teks":
+				fmt.Fprintf(b, "    nsk_ganti_teks(&nsk_v%d, %s);\n", c.Nomor, ekspresi(e))
+			default:
+				fmt.Fprintf(b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, ekspresi(e))
 			}
-			fmt.Fprintf(b, "    %snsk_v%d = %s;\n", jenis, c.Nomor, nilai)
 		case c.Jenis == "isi_bagian":
 			t := c.Target
-			fmt.Fprintf(b, "    { %s nsk_n = %s; ", tipeC(t.Tipe), awet(e))
+			fmt.Fprintf(b, "    { %s nsk_n = %s; ", tipeC(t.Tipe), titip(t.Tipe, ekspresi(e)))
 			if t.Op != "anggota" && adalahKamus(t.Kiri.Tipe) {
 				fmt.Fprintf(b, "NskKamus *nsk_d = %s; %s nsk_i = %s; nsk_pasang(nsk_d, %s, %s); }\n",
-					ekspresi(t.Kiri), tipeC(t.Kanan.Tipe), ekspresi(t.Kanan), nilaiKamus(t.Kanan.Tipe, "nsk_i"), nilaiKamus(t.Tipe, "nsk_n"))
+					ekspresi(t.Kiri), tipeC(t.Kanan.Tipe), titip(t.Kanan.Tipe, ekspresi(t.Kanan)), nilaiKamus(t.Kanan.Tipe, "nsk_i"), nilaiKamus(t.Tipe, "nsk_n"))
 			} else if t.Op == "anggota" {
-				fmt.Fprintf(b, "%s = nsk_n; }\n", anggotaC(t))
+				if t.Tipe == "teks" {
+					fmt.Fprintf(b, "nsk_ganti_teks(&(%s), nsk_n); }\n", anggotaC(t))
+				} else {
+					fmt.Fprintf(b, "%s = nsk_n; }\n", anggotaC(t))
+				}
+			} else if t.Tipe == "teks" {
+				fmt.Fprintf(b, "NskDaftar *nsk_d = %s; int64_t nsk_i = %s; nsk_ganti_teks(&nsk_ambil(nsk_d, nsk_i, %d)->t, nsk_n); }\n",
+					ekspresi(t.Kiri), ekspresi(t.Kanan), t.Baris)
 			} else {
 				fmt.Fprintf(b, "NskDaftar *nsk_d = %s; int64_t nsk_i = %s; nsk_ambil(nsk_d, nsk_i, %d)->%s = nsk_n; }\n",
 					ekspresi(t.Kiri), ekspresi(t.Kanan), t.Baris, kolom(t.Tipe))
@@ -234,6 +251,7 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 		default:
 			fmt.Fprintf(b, "    puts(%s);\n", ekspresi(e))
 		}
+		b.WriteString("    nsk_bersih(nsk_tanda);\n")
 	}
 }
 
@@ -281,10 +299,7 @@ func ekspresi(e *parser.Ekspresi) string {
 		var nama []string
 		for i, a := range e.Arg {
 			n := fmt.Sprintf("nsk_t%d_%p", i, a)
-			nilai := ekspresi(a)
-			if e.Isi == "tambahkan" && i == 1 {
-				nilai = awet(a)
-			}
+			nilai := titip(a.Tipe, ekspresi(a))
 			fmt.Fprintf(&simpan, "%s %s = %s; ", tipeC(a.Tipe), n, nilai)
 			nama = append(nama, n)
 		}
@@ -325,7 +340,7 @@ func ekspresi(e *parser.Ekspresi) string {
 	a, b := ekspresi(e.Kiri), ekspresi(e.Kanan)
 	if e.Op != "dan" && e.Op != "atau" && (adaPanggil(e.Kiri) || adaPanggil(e.Kanan)) {
 		x, y := fmt.Sprintf("nsk_x%p", e), fmt.Sprintf("nsk_y%p", e)
-		return fmt.Sprintf("({ %s %s = %s; %s %s = %s; %s; })", tipeC(e.Kiri.Tipe), x, a, tipeC(e.Kanan.Tipe), y, b, operasi(e, x, y))
+		return fmt.Sprintf("({ %s %s = %s; %s %s = %s; %s; })", tipeC(e.Kiri.Tipe), x, titip(e.Kiri.Tipe, a), tipeC(e.Kanan.Tipe), y, titip(e.Kanan.Tipe, b), operasi(e, x, y))
 	}
 	return operasi(e, a, b)
 }

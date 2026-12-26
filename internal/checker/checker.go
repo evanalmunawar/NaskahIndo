@@ -19,7 +19,6 @@ type pemeriksa struct {
 	struktur map[string]*parser.Struktur
 	nama     map[string]variabel
 	jumlah   int // banyak variabel di seluruh program
-	batas    int // variabel bernomor di bawah ini ada di luar blok 'sementara'
 	fungsi   map[string]int
 	luar     map[string]*parser.Fungsi // fungsi dari pustaka C
 	daftar   []*parser.Fungsi
@@ -178,11 +177,7 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 			continue // tempatnya sudah diperiksa cekPerulangan
 		}
 		if c.Jenis == "sementara" {
-			lama := v.batas
-			v.batas = v.jumlah
-			err := v.blok(c.Maka)
-			v.batas = lama
-			if err != nil {
+			if err := v.blok(c.Maka); err != nil {
 				return err
 			}
 			continue
@@ -274,7 +269,6 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 				return fmt.Errorf("baris %d: variabel %q bertipe %s, tidak bisa diisi %s", c.Nilai.Baris, c.Nama, lama.tipe, c.Nilai.Tipe)
 			}
 			c.Nomor = lama.nomor
-			c.Keluar = (lama.tipe == "teks" || lama.tipe == "daftar teks") && lama.nomor < v.batas
 		}
 	}
 	return nil

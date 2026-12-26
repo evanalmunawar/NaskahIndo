@@ -30,7 +30,6 @@ type Perintah struct {
 	Lain   []*Perintah
 	Nomor  int  // nomor variabel, diisi oleh checker
 	Baru   bool // variabel pertama kali dibuat, diisi oleh checker
-	Keluar bool // teks disimpan ke variabel di luar blok 'sementara', diisi oleh checker
 }
 
 // Param adalah satu parameter fungsi.

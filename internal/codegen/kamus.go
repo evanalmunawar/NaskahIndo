@@ -11,15 +11,16 @@ import (
 const kamusC = `
 typedef struct {
     NskDaftar kunci, nilai;
-    int teks;
+    int teks; /* kuncinya teks */
     int64_t *tabel; /* nomor isi + 1; 0 berarti kosong */
     size_t muat;
 } NskKamus;
 
-static NskKamus *nsk_kamus_baru(int teks) {
+static NskKamus *nsk_kamus_baru(int teks, int nilai_teks) {
     NskKamus *k = calloc(1, sizeof *k);
     if (!k) exit(1);
-    k->teks = teks;
+    k->teks = k->kunci.teks = teks;
+    k->nilai.teks = nilai_teks;
     return k;
 }
 /* Petak tempat kunci berada, atau petak kosong untuk menaruhnya. */
@@ -49,10 +50,12 @@ static int64_t nsk_cari_kunci(NskKamus *k, NskNilai x) {
 static void nsk_pasang(NskKamus *k, NskNilai x, NskNilai v) {
     int64_t i = nsk_cari_kunci(k, x);
     if (i >= 0) {
-        k->nilai.isi[i] = v;
+        if (k->nilai.teks) nsk_ganti_teks(&k->nilai.isi[i].t, v.t);
+        else k->nilai.isi[i] = v;
         return;
     }
-    if (k->teks) x.t = nsk_awet(x.t); /* salin hanya untuk kunci baru */
+    if (k->kunci.teks) nsk_pegang(x.t);
+    if (k->nilai.teks) nsk_pegang(v.t);
     nsk_sisip(&k->kunci, x);
     nsk_sisip(&k->nilai, v);
     if ((size_t)k->kunci.n * 2 > k->muat) nsk_susun(k, k->muat ? k->muat * 2 : 16);
@@ -79,11 +82,19 @@ static int64_t nsk_jumlah_kunci(NskKamus *k) { nsk_ada(k); return k->kunci.n; }
 static NskDaftar *nsk_daftar_kunci(NskKamus *k) {
     nsk_ada(k);
     NskDaftar *d = nsk_baru();
-    for (int64_t i = 0; i < k->kunci.n; i++) nsk_sisip(d, k->kunci.isi[i]);
+    d->teks = k->teks;
+    for (int64_t i = 0; i < k->kunci.n; i++) {
+        if (d->teks) nsk_pegang(k->kunci.isi[i].t);
+        nsk_sisip(d, k->kunci.isi[i]);
+    }
     return d;
 }
 static void nsk_hapus_kamus(NskKamus *k) {
     if (k) {
+        for (int64_t i = 0; i < k->kunci.n; i++) {
+            if (k->kunci.teks) nsk_lepas(k->kunci.isi[i].t);
+            if (k->nilai.teks) nsk_lepas(k->nilai.isi[i].t);
+        }
         free(k->kunci.isi);
         free(k->nilai.isi);
         free(k->tabel);
@@ -103,10 +114,9 @@ func nilaiKamus(tipe, c string) string { return fmt.Sprintf("(NskNilai){.%s = %s
 
 // kamusBaru membuat kamus kosong.
 func kamusBaru(e *parser.Ekspresi) string {
-	if strings.HasPrefix(e.Tipe, "kamus teks ") {
-		return "nsk_kamus_baru(1)"
-	}
-	return "nsk_kamus_baru(0)"
+	bagian := strings.Fields(e.Tipe) // "kamus", kunci, nilai
+	teks := map[bool]int{true: 1}
+	return fmt.Sprintf("nsk_kamus_baru(%d, %d)", teks[bagian[1] == "teks"], teks[bagian[2] == "teks"])
 }
 
 // bawaanKamus menulis panjang, ada, hapus, dan kunci. nama berisi argumen yang sudah dihitung.

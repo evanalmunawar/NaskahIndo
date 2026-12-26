@@ -1,4 +1,4 @@
-# Teks yang dibuat di dalam 'sementara' dibebaskan saat blok selesai.
+# Teks diurus otomatis, jadi 'sementara' tidak wajib lagi.
 fungsi utama():
     terakhir = ""
     ulangi i dari 1 sampai 5000000:
