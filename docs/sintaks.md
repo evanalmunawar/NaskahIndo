@@ -28,7 +28,7 @@
 - Olah teks: `potong(s, dari, sampai)` (mulai dari 0, `sampai` ikut), `posisi(s, kata)` (-1 bila tidak ada), `ganti(s, lama, baru)`, `huruf_besar(s)`, `huruf_kecil(s)` (hanya A-Z).
 - Mata uang: `uang(x, "USD")`; kode: IDR, USD, EUR, GBP, JPY, SGD, MYR. Tidak mengonversi kurs.
 - File: `tulis_file` (menimpa), `tambah_file`, `baca_file`, `baca_baris`, `ada_file`. Ubah teks jadi angka dengan `angka(s)` dan `desimal(s)`.
-- Di dalam teks: `\\n` baris baru, `\\t` tab, `\\"` kutip.
+- Di dalam teks: `\\n` baris baru, `\\r` carriage return, `\\t` tab, `\\"` kutip.
 - Modul: `pakai nama` memuat `nama.nsk` dari folder file utama. Semua fungsi dan struktur berbagi satu ruang nama.
 - Grafis (butuh SDL2): `jendela(judul, lebar, tinggi)`, `berjalan()`, `tombol(nama)`, `bersihkan(warna)`, `kotak(x, y, lebar, tinggi, warna)`, `judul(teks)`, `perbarui()`. Warna: hitam, putih, merah, hijau, biru, kuning.
 - Tipe: `angka`, `desimal`, `teks`, `logika`, `daftar`.

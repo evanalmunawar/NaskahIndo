@@ -1,0 +1,180 @@
+# Lexer NaskahIndo yang ditulis dengan NaskahIndo.
+# Pemakaian: naskah jalan alat/lexer.nsk file.nsk
+
+pustaka "stdlib.h":
+    fungsi exit(kode: angka)
+
+struktur Token:
+    jenis: teks
+    isi: teks
+    baris: angka
+
+fungsi galat(baris: angka, pesan: teks):
+    tampilkan "baris " + teks(baris) + ": " + pesan
+    exit(1)
+
+fungsi adalah_huruf(c: teks) -> logika:
+    hasil posisi("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_", c) >= 0
+
+fungsi adalah_digit(c: teks) -> logika:
+    hasil posisi("0123456789", c) >= 0
+
+fungsi huruf_ke(s: teks, i: angka) -> teks:
+    hasil potong(s, i, i)
+
+fungsi kata_kunci(kata: teks) -> logika:
+    semua = " fungsi hasil struktur tampilkan jika atau lainnya ulangi dari sampai selama dan bukan benar salah kosong tunda pakai pustaka tautkan sementara berhenti lewati "
+    hasil posisi(semua, " " + kata + " ") >= 0
+
+# Benar bila titik ribuan dan koma desimal ditulis dengan sah.
+fungsi angka_sah(s: teks) -> logika:
+    bagian = pisah(s, ",")
+    jika panjang(bagian) > 2:
+        hasil salah
+    jika panjang(bagian) == 2 dan posisi(bagian[1], ".") >= 0:
+        hasil salah
+    ribuan = pisah(bagian[0], ".")
+    jika panjang(ribuan) == 1:
+        hasil benar
+    jika panjang(ribuan[0]) > 3 atau huruf_ke(ribuan[0], 0) == "0":
+        hasil salah
+    ulangi i dari 1 sampai panjang(ribuan) - 1:
+        jika panjang(ribuan[i]) != 3:
+            hasil salah
+    hasil benar
+
+fungsi pindai_baris(t: daftar Token, s: teks, no: angka):
+    n = panjang(s)
+    p = 0
+    selama p < n:
+        c = huruf_ke(s, p)
+        awal = p
+        jika c == " " atau c == "\t":
+            p = p + 1
+        atau jika c == "#":
+            p = n
+        atau jika adalah_huruf(c):
+            selama p < n:
+                d = huruf_ke(s, p)
+                jika bukan (adalah_huruf(d) atau adalah_digit(d)):
+                    berhenti
+                p = p + 1
+            kata = potong(s, awal, p - 1)
+            jika kata_kunci(kata):
+                tambahkan(t, Token("KUNCI", kata, no))
+            lainnya:
+                tambahkan(t, Token("NAMA", kata, no))
+        atau jika adalah_digit(c):
+            selama p < n:
+                d = huruf_ke(s, p)
+                jika adalah_digit(d):
+                    p = p + 1
+                atau jika (d == "." atau d == ",") dan p + 1 < n:
+                    jika bukan adalah_digit(huruf_ke(s, p + 1)):
+                        berhenti
+                    p = p + 1
+                lainnya:
+                    berhenti
+            tulisan = potong(s, awal, p - 1)
+            jika bukan angka_sah(tulisan):
+                galat(no, "angka \"" + tulisan + "\" salah; desimal pakai koma (2,5), titik untuk ribuan (1.000), pemisah daftar pakai koma lalu spasi")
+            tambahkan(t, Token("ANGKA", ganti(ganti(tulisan, ".", ""), ",", "."), no))
+        atau jika c == "\"":
+            p = p + 1
+            isi = ""
+            selama p < n:
+                d = huruf_ke(s, p)
+                jika d == "\"":
+                    berhenti
+                jika d == "\\" dan p + 1 < n:
+                    e = huruf_ke(s, p + 1)
+                    ganjil = benar
+                    jika e == "n":
+                        isi = isi + "\n"
+                    atau jika e == "r":
+                        isi = isi + "\r"
+                    atau jika e == "t":
+                        isi = isi + "\t"
+                    atau jika e == "\"" atau e == "\\":
+                        isi = isi + e
+                    lainnya:
+                        ganjil = salah
+                    jika ganjil:
+                        p = p + 2
+                        lewati
+                isi = isi + d
+                p = p + 1
+            jika p == n:
+                galat(no, "teks belum ditutup dengan tanda kutip")
+            tambahkan(t, Token("TEKS", isi, no))
+            p = p + 1
+        lainnya:
+            jika p + 1 < n:
+                dua = potong(s, p, p + 1)
+                jika dua == "==" atau dua == "!=" atau dua == "<=" atau dua == ">=" atau dua == "->":
+                    tambahkan(t, Token("SIMBOL", dua, no))
+                    p = p + 2
+                    lewati
+            jika posisi("+-*/%=<>():,.[]", c) < 0:
+                galat(no, "karakter '" + c + "' tidak dikenal")
+            tambahkan(t, Token("SIMBOL", c, no))
+            p = p + 1
+    tambahkan(t, Token("BARIS_BARU", "", no))
+
+fungsi pindai(sumber: teks) -> daftar Token:
+    t = daftar(Token)
+    indentasi = [0]
+    semua = pisah(ganti(sumber, "\r\n", "\n"), "\n")
+    ulangi i dari 0 sampai panjang(semua) - 1:
+        s = semua[i]
+        no = i + 1
+        panjang_s = panjang(s)
+        spasi = 0
+        selama spasi < panjang_s:
+            jika huruf_ke(s, spasi) != " ":
+                berhenti
+            spasi = spasi + 1
+        p = spasi
+        selama p < panjang_s:
+            c = huruf_ke(s, p)
+            jika c != " " dan c != "\t":
+                berhenti
+            p = p + 1
+        # Baris kosong dan komentar tidak memengaruhi indentasi.
+        jika p == panjang_s:
+            lewati
+        jika huruf_ke(s, p) == "#":
+            lewati
+        jika huruf_ke(s, spasi) == "\t":
+            galat(no, "pakai spasi, bukan tab")
+        jika spasi > indentasi[panjang(indentasi) - 1]:
+            tambahkan(indentasi, spasi)
+            tambahkan(t, Token("MASUK", "", no))
+        selama spasi < indentasi[panjang(indentasi) - 1]:
+            hapus(indentasi, panjang(indentasi) - 1)
+            tambahkan(t, Token("KELUAR", "", no))
+        jika spasi != indentasi[panjang(indentasi) - 1]:
+            galat(no, "indentasi tidak sejajar")
+        pindai_baris(t, potong(s, spasi, panjang_s - 1), no)
+    akhir = panjang(semua)
+    ulangi i dari 2 sampai panjang(indentasi):
+        tambahkan(t, Token("KELUAR", "", akhir))
+    tambahkan(t, Token("AKHIR", "", akhir))
+    hasil t
+
+fungsi rata(s: teks, lebar: angka, kiri: logika) -> teks:
+    r = s
+    selama panjang(r) < lebar:
+        jika kiri:
+            r = " " + r
+        lainnya:
+            r = r + " "
+    hasil r
+
+fungsi utama():
+    a = argumen()
+    jika panjang(a) != 1:
+        tampilkan "pemakaian: lexer file.nsk"
+        exit(1)
+    ulangi k dalam pindai(baca_file(a[0])):
+        tampilkan rata(teks(k.baris), 3, benar) + "  " + rata(k.jenis, 10, salah) + " " + k.isi

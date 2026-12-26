@@ -1,6 +1,8 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Lexer yang ditulis dengan NaskahIndo di `alat/lexer.nsk`, hasilnya dibandingkan dengan lexer Go lewat uji.
+- Karakter khusus `\\r` dalam teks.
 - `argumen()` untuk membaca argumen baris perintah; `naskah jalan` meneruskannya ke program.
 - Tipe `penunjuk` untuk menyimpan pointer dari pustaka C.
 - Hitungan `angka` yang terlalu besar kini menghentikan program dengan pesan dan nomor baris.

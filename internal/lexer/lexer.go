@@ -108,9 +108,9 @@ func Pindai(sumber string) ([]Token, error) {
 				p++
 				var isiTeks []rune
 				for p < len(r) && r[p] != '"' {
-					// \n baris baru, \t tab, \" kutip, \\ garis miring. Lainnya apa adanya.
+					// \n baris baru, \r kembali ke awal, \t tab, \" kutip, \\ garis miring. Lainnya apa adanya.
 					if r[p] == '\\' && p+1 < len(r) {
-						if g, ada := map[rune]rune{'n': '\n', 't': '\t', '"': '"', '\\': '\\'}[r[p+1]]; ada {
+						if g, ada := map[rune]rune{'n': '\n', 't': '\t', 'r': '\r', '"': '"', '\\': '\\'}[r[p+1]]; ada {
 							isiTeks = append(isiTeks, g)
 							p += 2
 							continue
