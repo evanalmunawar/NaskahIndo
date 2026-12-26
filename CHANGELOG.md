@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Hitungan `angka` yang terlalu besar kini menghentikan program dengan pesan dan nomor baris.
 - `bisa_angka` dan `bisa_desimal` untuk memeriksa input sebelum diubah.
 - `ulangi x dalam d` untuk daftar dan kamus.
 - Memori teks kini diurus otomatis; `sementara` tidak lagi diperlukan.

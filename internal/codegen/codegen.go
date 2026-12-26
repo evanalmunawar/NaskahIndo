@@ -21,13 +21,35 @@ static void nsk_cek_nol(int nol, int baris) {
         exit(1);
     }
 }
+/* Hitungan 'angka' yang melewati batas 64-bit dihentikan, bukan dibiarkan salah. */
+static void nsk_cek_luap(int luap, int baris) {
+    if (luap) {
+        fprintf(stderr, "baris %d: hasil hitungan angka terlalu besar\n", baris);
+        exit(1);
+    }
+}
+static int64_t nsk_tambah_angka(int64_t a, int64_t b, int baris) {
+    int64_t h;
+    nsk_cek_luap(__builtin_add_overflow(a, b, &h), baris);
+    return h;
+}
+static int64_t nsk_kurang_angka(int64_t a, int64_t b, int baris) {
+    int64_t h;
+    nsk_cek_luap(__builtin_sub_overflow(a, b, &h), baris);
+    return h;
+}
+static int64_t nsk_kali_angka(int64_t a, int64_t b, int baris) {
+    int64_t h;
+    nsk_cek_luap(__builtin_mul_overflow(a, b, &h), baris);
+    return h;
+}
 static double nsk_bagi(double a, double b, int baris) {
     nsk_cek_nol(b == 0, baris);
     return a / b;
 }
 static int64_t nsk_sisa(int64_t a, int64_t b, int baris) {
     nsk_cek_nol(b == 0, baris);
-    return a % b;
+    return b == -1 ? 0 : a % b; /* INT64_MIN % -1 membuat program crash di C */
 }
 
 /* Angka ditulis ke layar, atau ke nsk_tujuan bila sedang dibuat jadi teks. */
@@ -292,6 +314,9 @@ func ekspresi(e *parser.Ekspresi) string {
 		}
 		return "0"
 	case "negatif":
+		if e.Tipe == "angka" {
+			return fmt.Sprintf("nsk_kurang_angka(0, %s, %d)", ekspresi(e.Kiri), e.Baris)
+		}
 		return "(-" + ekspresi(e.Kiri) + ")"
 	case "bukan":
 		return "(!" + ekspresi(e.Kiri) + ")"
@@ -352,6 +377,11 @@ func adaPanggil(e *parser.Ekspresi) bool {
 }
 
 func operasi(e *parser.Ekspresi, a, b string) string {
+	if e.Tipe == "angka" {
+		if f, ada := map[string]string{"+": "tambah", "-": "kurang", "*": "kali"}[e.Op]; ada {
+			return fmt.Sprintf("nsk_%s_angka(%s, %s, %d)", f, a, b, e.Baris)
+		}
+	}
 	switch e.Op {
 	case "+":
 		if e.Tipe == "teks" {
