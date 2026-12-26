@@ -14,7 +14,7 @@
 - Fungsi bawaan: `tanya_teks`, `tanya_angka`, `tanya_desimal`, `acak(dari, sampai)`.
 - Daftar: `[1, 2, 3]`, kosong `daftar(angka)`, ambil `d[0]` (mulai dari 0), `tambahkan(d, x)`, `panjang(d)`. Tipe parameter: `daftar angka`.
 - Struktur: `struktur Pemain:` berisi `nama: tipe`. Buat dengan `Pemain("Budi", 80)`, akses dengan `p.nama`.
-- Pustaka C: `pustaka "math.h":` lalu daftar `fungsi nama(a: tipe) -> tipe` tanpa isi. Tambahkan `tautkan "nama"` sebelum `:` bila perlu ditautkan. Tipe: `angka`, `desimal`, `teks`, `logika`. Belum bisa pointer atau struktur C.
+- Pustaka C: `pustaka "math.h":` lalu daftar `fungsi nama(a: tipe) -> tipe` tanpa isi. Tambahkan `tautkan "nama"` sebelum `:` bila perlu ditautkan. Tipe: `angka`, `desimal`, `teks`, `logika`. Tipe `penunjuk` menampung pointer dari C (misalnya `FILE *`): bisa disimpan, dikirim kembali ke C, dan dibandingkan dengan `kosong` atau penunjuk lain, tetapi isinya tidak bisa dibaca. Bebaskan dengan fungsi pustakanya (misalnya `fclose`); setelah itu jangan dipakai lagi. Belum bisa struktur C, callback, dan parameter keluaran (`int *`).
 - Memori teks: diurus otomatis. Daftar, kamus, dan struktur tetap dibebaskan dengan `bebaskan`. Blok `sementara:` masih diterima tetapi tidak lagi diperlukan.
 - Kosong: `kosong` berarti tidak menunjuk ke struktur mana pun. Hanya untuk tipe struktur; bisa dipakai saat mengisi, mengirim, mengembalikan, dan membandingkan dengan `==` atau `!=`.
 - Memori: `bebaskan(x)` untuk daftar dan struktur. `tunda bebaskan(x)` menjalankannya saat blok selesai. Isi di dalamnya tidak ikut dibebaskan.

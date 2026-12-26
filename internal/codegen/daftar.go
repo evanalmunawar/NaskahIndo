@@ -84,7 +84,7 @@ func tipeC(tipe string) string {
 	if adalahKamus(tipe) {
 		return "NskKamus *"
 	}
-	if c, ada := map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int", "tanggal": "int64_t", "kosong": "void *"}[tipe]; ada {
+	if c, ada := map[string]string{"": "void", "angka": "int64_t", "desimal": "double", "teks": "const char *", "logika": "int", "tanggal": "int64_t", "kosong": "void *", "penunjuk": "void *"}[tipe]; ada {
 		return c
 	}
 	return namaStruktur(tipe) + " *"

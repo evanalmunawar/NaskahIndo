@@ -1,0 +1,14 @@
+# Memakai penunjuk dari pustaka C.
+pustaka "stdio.h":
+    fungsi fopen(nama: teks, mode: teks) -> penunjuk
+    fungsi fputs(isi: teks, berkas: penunjuk)
+    fungsi fclose(berkas: penunjuk) -> angka
+
+fungsi utama():
+    berkas = fopen("salam.txt", "w")
+    jika berkas == kosong:
+        tampilkan "Gagal membuka file"
+    lainnya:
+        fputs("Halo dari NaskahIndo\n", berkas)
+        fclose(berkas)
+        tampilkan "Tersimpan"

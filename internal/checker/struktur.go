@@ -17,7 +17,7 @@ func (v *pemeriksa) cekTipe(t string, baris int) error {
 		return v.cekKamus(t, baris)
 	}
 	isi := strings.TrimPrefix(t, "daftar ")
-	if t == "" || dasar(isi) || v.struktur[isi] != nil {
+	if t == "" || dasar(isi) || isi == "penunjuk" || v.struktur[isi] != nil {
 		return nil
 	}
 	return fmt.Errorf("baris %d: tipe %q tidak dikenal", baris, isi)
@@ -26,7 +26,7 @@ func (v *pemeriksa) cekTipe(t string, baris int) error {
 func (v *pemeriksa) daftarStruktur(p *parser.Program) error {
 	v.struktur = map[string]*parser.Struktur{}
 	for _, s := range p.Struktur {
-		if dasar(s.Nama) || bawaan[s.Nama] != nil || v.struktur[s.Nama] != nil {
+		if dasar(s.Nama) || s.Nama == "penunjuk" || bawaan[s.Nama] != nil || v.struktur[s.Nama] != nil {
 			return fmt.Errorf("baris %d: nama %q sudah dipakai", s.Baris, s.Nama)
 		}
 		v.struktur[s.Nama] = s

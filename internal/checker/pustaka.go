@@ -15,7 +15,7 @@ var (
 )
 
 func tipePustaka(t string) bool {
-	return t == "angka" || t == "desimal" || t == "teks" || t == "logika"
+	return t == "angka" || t == "desimal" || t == "teks" || t == "logika" || t == "penunjuk"
 }
 
 // daftarPustaka mencatat fungsi C agar bisa dipanggil seperti fungsi biasa.

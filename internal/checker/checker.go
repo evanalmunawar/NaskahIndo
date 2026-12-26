@@ -102,7 +102,7 @@ func muat(wadah, isi string) bool {
 	return wadah == isi || wadah == "desimal" && isi == "angka" || isi == "kosong" && bisaKosong(wadah)
 }
 
-// bisaKosong benar untuk tipe struktur, satu-satunya yang boleh diisi 'kosong'.
+// bisaKosong benar untuk struktur dan penunjuk, yang boleh diisi 'kosong'.
 func bisaKosong(t string) bool {
 	return t != "" && t != "kosong" && !dasar(t) && !adalahDaftar(t) && !adalahKamus(t)
 }
@@ -375,7 +375,7 @@ func (v *pemeriksa) periksa(e *parser.Ekspresi) error {
 		case "dan", "atau":
 			cocok = a == "logika" && b == "logika"
 		case "==", "!=":
-			cocok = keduanyaBilangan || a == b && dasar(a) ||
+			cocok = keduanyaBilangan || a == b && (dasar(a) || a == "penunjuk") ||
 				a == "kosong" && bisaKosong(b) || b == "kosong" && bisaKosong(a)
 		case "<", ">", "<=", ">=":
 			cocok = keduanyaBilangan || a == "tanggal" && b == "tanggal"

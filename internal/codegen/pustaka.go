@@ -20,6 +20,9 @@ func hasilC(tipe, panggil string) string {
 		return "((int64_t)" + panggil + ")"
 	case "desimal":
 		return "((double)" + panggil + ")"
+	case "penunjuk":
+		// sizeof(*p) membuat compiler C menolak fungsi yang ternyata tidak mengembalikan pointer.
+		return "({ __auto_type nsk_p = " + panggil + "; (void)sizeof(*nsk_p); (void *)nsk_p; })"
 	}
 	return panggil
 }
