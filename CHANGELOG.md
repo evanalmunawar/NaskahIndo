@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- `argumen()` untuk membaca argumen baris perintah; `naskah jalan` meneruskannya ke program.
 - Tipe `penunjuk` untuk menyimpan pointer dari pustaka C.
 - Hitungan `angka` yang terlalu besar kini menghentikan program dengan pesan dan nomor baris.
 - `bisa_angka` dan `bisa_desimal` untuk memeriksa input sebelum diubah.

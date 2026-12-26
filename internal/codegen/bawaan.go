@@ -2,6 +2,14 @@ package codegen
 
 // bawaan berisi kode C untuk fungsi bawaan.
 const bawaan = `
+/* Argumen baris perintah, tanpa nama program. */
+static int nsk_argc;
+static char **nsk_argv;
+static NskDaftar *nsk_argumen(void) {
+    NskDaftar *d = nsk_baru();
+    for (int i = 1; i < nsk_argc; i++) nsk_tambahkan_t(d, nsk_argv[i]);
+    return d;
+}
 static const char *nsk_tanya_teks(const char *tanya) {
     char b[1024];
     fputs(tanya, stdout);

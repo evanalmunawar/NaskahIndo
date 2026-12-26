@@ -1,0 +1,8 @@
+# Alat baris perintah: naskah jalan examples/sapa.nsk Budi Ani
+fungsi utama():
+    nama = argumen()
+    jika panjang(nama) == 0:
+        tampilkan "pemakaian: sapa nama..."
+    lainnya:
+        ulangi n dalam nama:
+            tampilkan "Halo, " + n

@@ -16,14 +16,15 @@ import (
 
 const versi = "0.0.17"
 
-const pemakaian = "pemakaian: naskah versi | naskah token|bangun|jalan file.nsk"
+const pemakaian = "pemakaian: naskah versi | naskah token|bangun file.nsk | naskah jalan file.nsk [argumen...]"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "versi" {
 		fmt.Println("naskah", versi)
 		return
 	}
-	if len(os.Args) != 3 {
+	// Hanya 'jalan' yang menerima argumen tambahan untuk program.
+	if len(os.Args) < 3 || len(os.Args) > 3 && os.Args[1] != "jalan" {
 		cek(errors.New(pemakaian))
 	}
 	perintah, berkas := os.Args[1], os.Args[2]
@@ -54,7 +55,7 @@ func main() {
 		program := filepath.Join(folder, nama)
 		err = compiler.BangunBerkas(berkas, program)
 		if err == nil {
-			c := exec.Command(program)
+			c := exec.Command(program, os.Args[3:]...)
 			c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
 			err = c.Run()
 		}

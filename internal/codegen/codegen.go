@@ -171,7 +171,7 @@ func Hasilkan(p *parser.Program) string {
 		blok(&b, f.Isi)
 		b.WriteString("}\n")
 	}
-	fmt.Fprintf(&b, "int main(void) {\n    srand((unsigned)time(NULL));\n    nsk_f%d();\n    return 0;\n}\n", utama)
+	fmt.Fprintf(&b, "int main(int argc, char **argv) {\n    nsk_argc = argc;\n    nsk_argv = argv;\n    srand((unsigned)time(NULL));\n    nsk_f%d();\n    return 0;\n}\n", utama)
 	return b.String()
 }
 
