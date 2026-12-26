@@ -255,9 +255,9 @@ func (p *parser) tipe() (string, error) {
 		return p.isiKamus()
 	}
 	awal := ""
-	if p.lihat().Isi == "daftar" {
+	for p.lihat().Isi == "daftar" {
 		p.maju()
-		awal = "daftar "
+		awal += "daftar "
 	}
 	if t := p.lihat(); t.Jenis != lexer.Nama || t.Isi == "daftar" || t.Isi == "kamus" {
 		return "", p.salah("diharapkan nama tipe")

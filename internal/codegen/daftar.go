@@ -50,16 +50,18 @@ static void nsk_hapus(NskDaftar *d, int64_t i, int baris) {
     memmove(d->isi + i, d->isi + i + 1, (size_t)(d->n - i - 1) * sizeof *d->isi);
     d->n--;
 }
-static void nsk_tulis_daftar(NskDaftar *d, char jenis, int baris) {
+/* jenis: satu huruf tipe isi, diawali 'n' untuk tiap lapisan daftar di dalamnya. */
+static void nsk_tulis_daftar(NskDaftar *d, const char *jenis, int baris) {
     nsk_ada(d);
     putchar('[');
     for (int64_t i = 0; i < d->n; i++) {
         if (i) fputs(", ", stdout);
         NskNilai x = d->isi[i];
-        if (jenis == 'a') nsk_tulis_angka(x.a);
-        else if (jenis == 'g') nsk_tulis_tanggal(x.a);
-        else if (jenis == 'd') nsk_tulis_desimal(x.d, baris);
-        else if (jenis == 't') printf("\"%s\"", x.t);
+        if (*jenis == 'n') nsk_tulis_daftar(x.p, jenis + 1, baris);
+        else if (*jenis == 'a') nsk_tulis_angka(x.a);
+        else if (*jenis == 'g') nsk_tulis_tanggal(x.a);
+        else if (*jenis == 'd') nsk_tulis_desimal(x.d, baris);
+        else if (*jenis == 't') printf("\"%s\"", x.t);
         else fputs(x.l ? "benar" : "salah", stdout);
     }
     putchar(']');
@@ -104,6 +106,9 @@ func literal(e *parser.Ekspresi) string {
 
 // jenisCetak memberi kode isi daftar untuk nsk_tulis_daftar.
 func jenisCetak(tipe string) string {
+	if strings.HasPrefix(tipe, "daftar ") {
+		return "n" + jenisCetak(unsur(tipe))
+	}
 	if tipe == "tanggal" {
 		return "g"
 	}

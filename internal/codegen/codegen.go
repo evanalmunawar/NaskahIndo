@@ -279,7 +279,7 @@ func blok(b *strings.Builder, daftar []*parser.Perintah) {
 					ekspresi(t.Kiri), ekspresi(t.Kanan), t.Baris, kolom(t.Tipe))
 			}
 		case strings.HasPrefix(e.Tipe, "daftar "):
-			fmt.Fprintf(b, "    nsk_tulis_daftar(%s, '%s', %d); putchar(10);\n", ekspresi(e), jenisCetak(unsur(e.Tipe)), e.Baris)
+			fmt.Fprintf(b, "    nsk_tulis_daftar(%s, \"%s\", %d); putchar(10);\n", ekspresi(e), jenisCetak(unsur(e.Tipe)), e.Baris)
 		case e.Tipe == "tanggal":
 			fmt.Fprintf(b, "    nsk_tulis_tanggal(%s); putchar(10);\n", ekspresi(e))
 		case e.Tipe == "angka":

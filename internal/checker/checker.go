@@ -212,7 +212,7 @@ func (v *pemeriksa) blok(daftar []*parser.Perintah) error {
 		if err := v.periksa(c.Nilai); err != nil {
 			return err
 		}
-		if t := c.Nilai.Tipe; c.Jenis == "tampilkan" && !dasar(strings.TrimPrefix(t, "daftar ")) {
+		if t := c.Nilai.Tipe; c.Jenis == "tampilkan" && !dasar(dasarDaftar(t)) {
 			return fmt.Errorf("baris %d: %s tidak bisa ditampilkan langsung, tampilkan isinya satu per satu", c.Nilai.Baris, t)
 		}
 		switch c.Jenis {

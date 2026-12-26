@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Daftar di dalam daftar, seperti `daftar daftar angka`.
 - `+=`, `-=`, `*=`, `/=`, `%=`, serta `langkah` untuk hitung mundur dan melompat di `ulangi`.
 - `s[i]` untuk mengambil satu huruf, `pisah(s, "")` untuk memecah per huruf, dan `keluar(kode)`.
 - Lexer yang ditulis dengan NaskahIndo di `alat/lexer.nsk`, hasilnya dibandingkan dengan lexer Go lewat uji.

@@ -1,0 +1,17 @@
+# Daftar di dalam daftar sebagai peta.
+fungsi gambar(peta: daftar daftar angka):
+    ulangi baris dalam peta:
+        garis = ""
+        ulangi petak dalam baris:
+            jika petak == 1:
+                garis += "#"
+            lainnya:
+                garis += "."
+        tampilkan garis
+
+fungsi utama():
+    peta = daftar(daftar angka)
+    ulangi y dari 1 sampai 3:
+        tambahkan(peta, [0, 0, 0, 0])
+    peta[1][2] = 1
+    gambar(peta)

@@ -2,7 +2,6 @@ package checker
 
 import (
 	"fmt"
-	"strings"
 
 	"naskahindo/internal/parser"
 )
@@ -16,7 +15,7 @@ func (v *pemeriksa) cekTipe(t string, baris int) error {
 	if adalahKamus(t) {
 		return v.cekKamus(t, baris)
 	}
-	isi := strings.TrimPrefix(t, "daftar ")
+	isi := dasarDaftar(t)
 	if t == "" || dasar(isi) || isi == "penunjuk" || v.struktur[isi] != nil {
 		return nil
 	}

@@ -9,6 +9,14 @@ import (
 
 func adalahDaftar(tipe string) bool { return strings.HasPrefix(tipe, "daftar ") }
 
+// dasarDaftar membuang semua lapisan "daftar " dan memberi tipe isi terdalam.
+func dasarDaftar(tipe string) string {
+	for adalahDaftar(tipe) {
+		tipe = strings.TrimPrefix(tipe, "daftar ")
+	}
+	return tipe
+}
+
 // literal memeriksa [a, b, c]: semua isi harus setipe.
 func (v *pemeriksa) literal(e *parser.Ekspresi) error {
 	if len(e.Arg) == 0 {
@@ -22,8 +30,8 @@ func (v *pemeriksa) literal(e *parser.Ekspresi) error {
 		switch {
 		case isi == "" && a.Tipe == "kosong":
 			return fmt.Errorf("baris %d: isi pertama daftar tidak boleh 'kosong'", e.Baris)
-		case a.Tipe == "" || adalahDaftar(a.Tipe) || adalahKamus(a.Tipe):
-			return fmt.Errorf("baris %d: daftar di dalam daftar belum didukung", e.Baris)
+		case a.Tipe == "" || adalahKamus(a.Tipe):
+			return fmt.Errorf("baris %d: daftar berisi kamus belum didukung", e.Baris)
 		case isi == "" || isi == "angka" && a.Tipe == "desimal":
 			isi = a.Tipe
 		case !muat(isi, a.Tipe):
