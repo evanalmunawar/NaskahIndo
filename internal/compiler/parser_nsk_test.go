@@ -89,7 +89,7 @@ func pohonProgram(p *parser.Program) string {
 		tulis(simpulPohon("pakai", m, ""))
 	}
 	for _, s := range p.Struktur {
-		tulis(simpulPohon("struktur", s.Nama, "", pohonParam(s.Isi)...))
+		tulis(simpulPohon("struktur", s.Nama, tandaBaris(s.Baris), pohonParam(s.Isi)...))
 	}
 	for _, k := range p.Konstanta {
 		tulis(simpulPohon("konstanta", k.Nama, "", pohonEkspresi(k.Nilai)))

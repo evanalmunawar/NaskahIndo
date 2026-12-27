@@ -52,6 +52,7 @@ func TestCekNaskah(t *testing.T) {
 		"fungsi f(a: desimal, b: daftar teks) -> desimal:\n    jika a > 0:\n        hasil 1\n    lainnya:\n        hasil a\nfungsi g(p: penunjuk) -> logika:\n    hasil p == kosong\nfungsi utama():\n    x = f(2, [\"a\"])\n    f(x, daftar(teks))\n    tampilkan g(kosong)\n",
 		di(`s = potong("abc", 0, 1) + ganti(huruf_besar("a"), "A", huruf_kecil("B"))`, `d = pisah(s, "")`, "n = posisi(s, d[0]) + angka(s) + acak(1, 2)", "x = desimal(s)", `t = tanggal(1, 2, 2026)`, "tampilkan selisih_hari(sekarang(), t)", `tampilkan format(t, "HH") + rupiah(n) + uang(x, "IDR")`),
 		di(`tulis_file("a", "b")`, "d = baca_baris(\"a\")", "ada = ada_file(\"a\") dan bisa_baca(\"a\")", "tunda bebaskan(d)", "bebaskan(d)", "keluar(0)"),
+		"struktur S:\n    a: angka\n    lain: S\n    d: daftar T\nstruktur T:\n    x: desimal\nfungsi f(s: S) -> S:\n    hasil s.lain\nfungsi utama():\n    s = S(1, kosong, [T(2)])\n    s.a += 1\n    s.d[0].x = 3\n    s.lain = f(s)\n    tampilkan s.lain == kosong\n    S(2, s, daftar(T))\n    bebaskan(s)\n",
 	}
 	for _, sumber := range sah {
 		mau := periksaGo(t, sumber)
@@ -92,6 +93,17 @@ func TestCekNaskah(t *testing.T) {
 	} {
 		salah = append(salah, di(c...))
 	}
+	const s = "struktur S:\n    a: angka\nfungsi utama():\n    "
+	salah = append(salah,
+		"struktur angka:\n    a: angka\n"+di("tampilkan 1"),
+		"struktur panjang:\n    a: angka\n"+di("tampilkan 1"),
+		"struktur S:\n    a: angka\n    a: teks\n"+di("tampilkan 1"),
+		"struktur S:\n    a: Apa\n"+di("tampilkan 1"),
+		"struktur S:\n    a: angka\nstruktur S:\n    a: angka\n"+di("tampilkan 1"),
+		"struktur utama:\n    a: angka\n"+di("tampilkan 1"),
+		s+"x = S()\n", s+"x = S(\"a\")\n", s+"tampilkan S(1)\n", s+"tampilkan S(1).b\n",
+		s+"tampilkan S(1) == S(1)\n", s+"tampilkan teks(S(1))\n", s+"x = S(1)\n    x.a = \"b\"\n",
+	)
 	for _, sumber := range salah {
 		mau := periksaGo(t, sumber)
 		if strings.HasPrefix(mau, "(") {

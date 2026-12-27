@@ -216,7 +216,7 @@ fungsi ur_struktur(p: Pengurai) -> Simpul:
         gagal(p, "bentuknya 'struktur Nama:'")
     maju(p)
     masuk_blok(p, "isi struktur harus menjorok ke dalam")
-    s = simpul("struktur", nama.isi)
+    s = simpul_di(nama, "struktur", nama.isi)
     selama lihat(p).jenis != "KELUAR":
         tambahkan(s.anak, ur_param(p, "isi struktur ditulis 'nama: tipe'"))
         akhir_baris(p, "satu isi per baris")

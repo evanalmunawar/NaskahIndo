@@ -1,7 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
-- Pemeriksa tipe tahap 2 (termasuk fungsi bawaan) yang ditulis dengan NaskahIndo (`alat/cek.nsk`).
+- Pemeriksa tipe tahap 3 (termasuk fungsi bawaan dan struktur) yang ditulis dengan NaskahIndo (`alat/cek.nsk`).
 - Parser yang ditulis dengan NaskahIndo (`alat/parser.nsk`); lexer dipindah ke modul `alat/pindai.nsk`.
 - `bisa_baca(file)` untuk mengecek file sebelum dibaca.
 - Menyambung teks berulang (`s += x`) jauh lebih cepat karena teks dipanjangkan di tempat.
