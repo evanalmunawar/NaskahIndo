@@ -192,10 +192,10 @@ fungsi ur_kepala(p: Pengurai) -> Simpul:
 
 fungsi ur_pustaka(p: Pengurai) -> Simpul:
     bentuk = "bentuknya pustaka \"math.h\": atau pustaka \"zlib.h\" tautkan \"z\":"
-    maju(p)
+    awal = maju(p)
     jika lihat(p).jenis != "TEKS":
         gagal(p, bentuk)
-    l = simpul("pustaka", maju(p).isi)
+    l = simpul_di(awal, "pustaka", maju(p).isi)
     jika adalah(p, "tautkan"):
         maju(p)
         jika lihat(p).jenis != "TEKS" atau lihat(p).isi == "":

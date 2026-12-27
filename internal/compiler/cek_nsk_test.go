@@ -53,6 +53,8 @@ func TestCekNaskah(t *testing.T) {
 		di(`s = potong("abc", 0, 1) + ganti(huruf_besar("a"), "A", huruf_kecil("B"))`, `d = pisah(s, "")`, "n = posisi(s, d[0]) + angka(s) + acak(1, 2)", "x = desimal(s)", `t = tanggal(1, 2, 2026)`, "tampilkan selisih_hari(sekarang(), t)", `tampilkan format(t, "HH") + rupiah(n) + uang(x, "IDR")`),
 		di(`tulis_file("a", "b")`, "d = baca_baris(\"a\")", "ada = ada_file(\"a\") dan bisa_baca(\"a\")", "tunda bebaskan(d)", "bebaskan(d)", "keluar(0)"),
 		"struktur S:\n    a: angka\n    lain: S\n    d: daftar T\nstruktur T:\n    x: desimal\nfungsi f(s: S) -> S:\n    hasil s.lain\nfungsi utama():\n    s = S(1, kosong, [T(2)])\n    s.a += 1\n    s.d[0].x = 3\n    s.lain = f(s)\n    tampilkan s.lain == kosong\n    S(2, s, daftar(T))\n    bebaskan(s)\n",
+		"struktur S:\n    a: angka\nfungsi utama():\n    k = kamus(teks, S)\n    k[\"a\"] = S(1)\n    n = kamus(angka, desimal)\n    n[1] = 2\n    n[1] += 1\n    tampilkan k[\"a\"].a + panjang(n)\n    tampilkan ada(n, 1)\n    ulangi x dalam k:\n        tampilkan x + \"!\"\n    ulangi y dalam kunci(n):\n        tampilkan y + 1\n    hapus(n, 1)\n    bebaskan(k)\n",
+		"pustaka \"math.h\" tautkan \"m\":\n    fungsi sqrt(x: desimal) -> desimal\npustaka \"stdio.h\":\n    fungsi fopen(n: teks, m: teks) -> penunjuk\n    fungsi fclose(f: penunjuk) -> angka\nfungsi utama():\n    tampilkan sqrt(4)\n    f = fopen(\"a\", \"r\")\n    jika f != kosong:\n        fclose(f)\n",
 	}
 	for _, sumber := range sah {
 		mau := periksaGo(t, sumber)
@@ -104,6 +106,19 @@ func TestCekNaskah(t *testing.T) {
 		s+"x = S()\n", s+"x = S(\"a\")\n", s+"tampilkan S(1)\n", s+"tampilkan S(1).b\n",
 		s+"tampilkan S(1) == S(1)\n", s+"tampilkan teks(S(1))\n", s+"x = S(1)\n    x.a = \"b\"\n",
 	)
+	for _, isi := range []string{
+		"x = kamus(logika, angka)", "x = kamus(teks, Apa)", "x = kamus(teks, angka)\n    x[1] = 2", "x = kamus(teks, angka)\n    tampilkan ada(x, 1)",
+		"x = kamus(teks, angka)\n    tambahkan(x, 1)", "x = [kamus(teks, angka)]", "x = [1]\n    tampilkan kunci(x)", "x = kamus(teks, angka)\n    tampilkan x",
+	} {
+		salah = append(salah, di(isi))
+	}
+	for _, p := range []string{
+		"pustaka \"a b.h\":\n    fungsi f()", "pustaka \"a.h\" tautkan \"-x\":\n    fungsi f()", "pustaka \"a.h\":\n    fungsi main()",
+		"pustaka \"a.h\":\n    fungsi utama()", "pustaka \"a.h\":\n    fungsi panjang()", "pustaka \"a.h\":\n    fungsi f()\n    fungsi f()",
+		"pustaka \"a.h\":\n    fungsi f() -> tanggal", "pustaka \"a.h\":\n    fungsi f(x: daftar angka)",
+	} {
+		salah = append(salah, p+"\n"+di("tampilkan 1"))
+	}
 	for _, sumber := range salah {
 		mau := periksaGo(t, sumber)
 		if strings.HasPrefix(mau, "(") {

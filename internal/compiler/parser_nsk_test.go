@@ -99,7 +99,7 @@ func pohonProgram(p *parser.Program) string {
 		for _, f := range l.Fungsi {
 			anak = append(anak, simpulPohon("fungsi", f.Nama, f.Hasil+tandaBaris(f.Baris), pohonParam(f.Param)...))
 		}
-		tulis(simpulPohon("pustaka", l.Header, l.Tautan, anak...))
+		tulis(simpulPohon("pustaka", l.Header, l.Tautan+tandaBaris(l.Baris), anak...))
 	}
 	for _, f := range p.Fungsi {
 		tulis(simpulPohon("fungsi", f.Nama, f.Hasil+tandaBaris(f.Baris), append(pohonParam(f.Param), pohonBlok("isi", f.Isi))...))
