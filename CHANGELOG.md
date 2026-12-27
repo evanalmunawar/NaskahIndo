@@ -1,6 +1,7 @@
 # Catatan Perubahan
 
 ## Belum dirilis
+- Parser ekspresi yang ditulis dengan NaskahIndo (`alat/ekspresi.nsk`); lexer dipindah ke modul `alat/pindai.nsk`.
 - `bisa_baca(file)` untuk mengecek file sebelum dibaca.
 - Menyambung teks berulang (`s += x`) jauh lebih cepat karena teks dipanjangkan di tempat.
 - Konstanta global, dan `ulangi c dalam s` untuk membaca teks per huruf.

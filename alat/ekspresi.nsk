@@ -1,0 +1,198 @@
+# Modul parser ekspresi, mengikuti internal/parser/parser.go.
+# Urutan prioritas: atau, dan, bukan, perbandingan, + -, * / %.
+pakai pindai
+
+struktur Simpul:
+    op: teks
+    isi: teks
+    tipe: teks
+    anak: daftar Simpul
+
+struktur Pengurai:
+    token: daftar Token
+    pos: angka
+
+fungsi simpul(op: teks, isi: teks) -> Simpul:
+    hasil Simpul(op, isi, "", daftar(Simpul))
+
+fungsi lihat(p: Pengurai) -> Token:
+    hasil p.token[p.pos]
+
+fungsi maju(p: Pengurai) -> Token:
+    t = p.token[p.pos]
+    jika t.jenis != "AKHIR":
+        p.pos += 1
+    hasil t
+
+fungsi adalah(p: Pengurai, isi: teks) -> logika:
+    t = lihat(p)
+    hasil (t.jenis == "SIMBOL" atau t.jenis == "KUNCI") dan t.isi == isi
+
+fungsi gagal(p: Pengurai, pesan: teks):
+    galat(lihat(p).baris, pesan)
+
+fungsi wajib(p: Pengurai, isi: teks, pesan: teks):
+    jika bukan adalah(p, isi):
+        gagal(p, pesan)
+    maju(p)
+
+fungsi ur_tipe(p: Pengurai) -> teks:
+    jika lihat(p).isi == "kamus":
+        maju(p)
+        wajib(p, "(", "bentuknya kamus(teks, angka)")
+        hasil ur_isi_kamus(p)
+    awal = ""
+    selama lihat(p).isi == "daftar":
+        maju(p)
+        awal += "daftar "
+    t = lihat(p)
+    jika t.jenis != "NAMA" atau t.isi == "daftar" atau t.isi == "kamus":
+        gagal(p, "diharapkan nama tipe")
+    maju(p)
+    hasil awal + t.isi
+
+fungsi ur_isi_kamus(p: Pengurai) -> teks:
+    bentuk = "bentuknya kamus(teks, angka)"
+    k = ur_tipe(p)
+    wajib(p, ",", bentuk)
+    n = ur_tipe(p)
+    wajib(p, ")", bentuk)
+    hasil "kamus " + k + " " + n
+
+fungsi gabung(t: Token, kiri: Simpul, kanan: Simpul) -> Simpul:
+    s = simpul(t.isi, "")
+    tambahkan(s.anak, kiri)
+    tambahkan(s.anak, kanan)
+    hasil s
+
+fungsi ur_ekspresi(p: Pengurai) -> Simpul:
+    kiri = ur_dan(p)
+    selama adalah(p, "atau"):
+        t = maju(p)
+        kiri = gabung(t, kiri, ur_dan(p))
+    hasil kiri
+
+fungsi ur_dan(p: Pengurai) -> Simpul:
+    kiri = ur_bukan(p)
+    selama adalah(p, "dan"):
+        t = maju(p)
+        kiri = gabung(t, kiri, ur_bukan(p))
+    hasil kiri
+
+fungsi ur_bukan(p: Pengurai) -> Simpul:
+    jika bukan adalah(p, "bukan"):
+        hasil ur_banding(p)
+    maju(p)
+    s = simpul("bukan", "")
+    tambahkan(s.anak, ur_bukan(p))
+    hasil s
+
+fungsi ur_banding(p: Pengurai) -> Simpul:
+    kiri = ur_jumlah(p)
+    ulangi op dalam ["==", "!=", "<", ">", "<=", ">="]:
+        jika adalah(p, op):
+            t = maju(p)
+            hasil gabung(t, kiri, ur_jumlah(p))
+    hasil kiri
+
+fungsi ur_jumlah(p: Pengurai) -> Simpul:
+    kiri = ur_kali(p)
+    selama adalah(p, "+") atau adalah(p, "-"):
+        t = maju(p)
+        kiri = gabung(t, kiri, ur_kali(p))
+    hasil kiri
+
+fungsi ur_kali(p: Pengurai) -> Simpul:
+    kiri = ur_tunggal(p)
+    selama adalah(p, "*") atau adalah(p, "/") atau adalah(p, "%"):
+        t = maju(p)
+        kiri = gabung(t, kiri, ur_tunggal(p))
+    hasil kiri
+
+# Satu nilai beserta [nomor] atau .nama di belakangnya.
+fungsi ur_tunggal(p: Pengurai) -> Simpul:
+    e = ur_atom(p)
+    selama adalah(p, "[") atau adalah(p, "."):
+        t = maju(p)
+        jika t.isi == ".":
+            n = maju(p)
+            jika n.jenis != "NAMA":
+                gagal(p, "setelah '.' harus nama")
+            s = simpul("anggota", n.isi)
+            tambahkan(s.anak, e)
+            e = s
+            lewati
+        s = simpul("indeks", "")
+        tambahkan(s.anak, e)
+        tambahkan(s.anak, ur_ekspresi(p))
+        wajib(p, "]", "kurung siku belum ditutup")
+        e = s
+    hasil e
+
+fungsi ur_deret(p: Pengurai, s: Simpul, tutup: teks):
+    selama bukan adalah(p, tutup):
+        tambahkan(s.anak, ur_ekspresi(p))
+        jika adalah(p, ","):
+            maju(p)
+        atau jika bukan adalah(p, tutup):
+            gagal(p, "pisahkan nilai dengan koma lalu spasi, tutup dengan '" + tutup + "'")
+    maju(p)
+
+fungsi ur_atom(p: Pengurai) -> Simpul:
+    t = lihat(p)
+    jika t.jenis == "ANGKA":
+        maju(p)
+        jika posisi(t.isi, ".") >= 0:
+            hasil simpul("desimal", t.isi)
+        hasil simpul("angka", t.isi)
+    jika t.jenis == "NAMA":
+        maju(p)
+        jika bukan adalah(p, "("):
+            hasil simpul("var", t.isi)
+        maju(p)
+        jika t.isi == "kamus":
+            s = simpul("kamus_baru", "")
+            s.tipe = ur_isi_kamus(p)
+            hasil s
+        jika t.isi == "daftar":
+            s = simpul("kosong", "")
+            s.tipe = "daftar " + ur_tipe(p)
+            wajib(p, ")", "kurung belum ditutup")
+            hasil s
+        s = simpul("panggil", t.isi)
+        ur_deret(p, s, ")")
+        hasil s
+    jika t.jenis == "TEKS":
+        maju(p)
+        hasil simpul("teks", t.isi)
+    jika adalah(p, "benar") atau adalah(p, "salah"):
+        maju(p)
+        hasil simpul("logika", t.isi)
+    jika adalah(p, "kosong"):
+        maju(p)
+        hasil simpul("nihil", "")
+    jika adalah(p, "["):
+        maju(p)
+        s = simpul("daftar", "")
+        ur_deret(p, s, "]")
+        hasil s
+    jika adalah(p, "-"):
+        maju(p)
+        s = simpul("negatif", "")
+        tambahkan(s.anak, ur_tunggal(p))
+        hasil s
+    jika adalah(p, "("):
+        maju(p)
+        e = ur_ekspresi(p)
+        wajib(p, ")", "kurung belum ditutup")
+        hasil e
+    gagal(p, "diharapkan angka, teks, nama variabel, atau '('")
+    hasil simpul("", "")
+
+# Bentuk pohon dalam satu baris, misalnya (+ '' '' (angka '1' '') (var 'x' '')).
+fungsi bentuk_pohon(s: Simpul) -> teks:
+    r = "(" + s.op + " '" + s.isi + "' '" + s.tipe + "'"
+    ulangi a dalam s.anak:
+        r += " " + bentuk_pohon(a)
+    r += ")"
+    hasil r
