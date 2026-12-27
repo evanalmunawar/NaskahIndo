@@ -1,0 +1,121 @@
+package compiler
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"naskahindo/internal/checker"
+	"naskahindo/internal/lexer"
+	"naskahindo/internal/parser"
+)
+
+func periksaGo(t *testing.T, sumber string) string {
+	token, err := lexer.Pindai(sumber)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := parser.Urai(token)
+	if err != nil {
+		t.Fatalf("%q: %v", sumber, err)
+	}
+	if err := checker.Periksa(p); err != nil {
+		return err.Error() + "\n"
+	}
+	return pohonProgram(p)
+}
+
+// Pemeriksa tipe versi NaskahIndo harus memberi tipe dan pesan yang sama.
+func TestCekNaskah(t *testing.T) {
+	dir := t.TempDir()
+	program := filepath.Join(dir, "cek.exe")
+	if err := BangunBerkas("../../alat/cek.nsk", program); err != nil {
+		t.Fatal(err)
+	}
+	berkas := filepath.Join(dir, "a.nsk")
+	jalan := func(isi string) string {
+		if err := os.WriteFile(berkas, []byte(isi), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, _ := exec.Command(program, berkas).CombinedOutput()
+		return string(out)
+	}
+	di := func(isi ...string) string { return "fungsi utama():\n    " + strings.Join(isi, "\n    ") + "\n" }
+
+	sah := []string{
+		di("a = 1 + 2 * 3", "b = a / 2", "c = -b + a", `s = "x" + teks(c)`, "l = bukan (a > b) atau s == \"y\" dan benar", "tampilkan l"),
+		di("d = [1, 2,5]", "d[0] += 1", "tambahkan(d, 3)", "hapus(d, 0)", "tampilkan panjang(d) + panjang(\"ab\")", "e = [d, daftar(desimal)]", "tampilkan e[0][1]"),
+		di("x = 0", "selama x < 3:", "    x += 1", "    jika x == 2:", "        lewati", "    atau jika x > 2:", "        berhenti", "    lainnya:", "        y = x", "    y = \"boleh, y yang tadi sudah hilang\""),
+		di("ulangi i dari 1 sampai 3 langkah 1:", "    tampilkan i", "ulangi c dalam \"abc\":", "    tampilkan c[0]", "ulangi i dalam [\"a\"]:", "    tampilkan i + \"b\"", "sementara:", "    tampilkan 1"),
+		"fungsi f(a: desimal, b: daftar teks) -> desimal:\n    jika a > 0:\n        hasil 1\n    lainnya:\n        hasil a\nfungsi g(p: penunjuk) -> logika:\n    hasil p == kosong\nfungsi utama():\n    x = f(2, [\"a\"])\n    f(x, daftar(teks))\n    tampilkan g(kosong)\n",
+	}
+	for _, sumber := range sah {
+		mau := periksaGo(t, sumber)
+		if !strings.HasPrefix(mau, "(") {
+			t.Fatalf("%q: checker Go menolak: %s", sumber, mau)
+		}
+		if dapat := jalan(sumber); dapat != mau {
+			t.Errorf("sumber %.200q\ndapat: %.600q\nmau:   %.600q", sumber, dapat, mau)
+		}
+	}
+
+	salah := []string{
+		"fungsi a():\n    tampilkan 1\n",
+		"fungsi utama(a: angka):\n    tampilkan a\n",
+		"fungsi utama():\n    tampilkan 1\nfungsi utama():\n    tampilkan 1\n",
+		"fungsi panjang():\n    tampilkan 1\n",
+		"fungsi f(a: Apa):\n    tampilkan 1\nfungsi utama():\n    tampilkan 1\n",
+		"fungsi f(a: angka, a: angka):\n    tampilkan 1\nfungsi utama():\n    tampilkan 1\n",
+		"fungsi f() -> angka:\n    jika benar:\n        hasil 1\nfungsi utama():\n    tampilkan f()\n",
+		"fungsi f():\n    tampilkan 1\nfungsi utama():\n    x = f()\n",
+		"fungsi f(a: angka):\n    hasil a\nfungsi utama():\n    f(1)\n",
+		"fungsi f(a: angka):\n    tampilkan a\nfungsi utama():\n    f(\"a\")\n",
+		"fungsi f(a: angka):\n    tampilkan a\nfungsi utama():\n    f()\n",
+	}
+	for _, isi := range []string{
+		"tampilkan x", "tampilkan g()", "tampilkan 1 + \"a\"", "tampilkan 1,5 % 2", "tampilkan bukan 1",
+		"tampilkan -\"a\"", "tampilkan 99999999999999999999", "tampilkan []", "tampilkan [kosong]", "tampilkan [1, \"a\"]",
+		"tampilkan 1[0]", "tampilkan kosong", "tampilkan teks([1])", "tampilkan panjang(1)", "tampilkan 1 < \"a\"",
+		"x = kosong", "x = daftar(Apa)", "berhenti", "tampilkan (1).a",
+	} {
+		salah = append(salah, di(isi))
+	}
+	for _, c := range [][]string{
+		{"x = 1", "x = \"a\""}, {"s = \"a\"", "s[0] = \"b\""}, {"d = [1]", "d[0] = \"a\""}, {"d = [1]", "tambahkan(d, \"a\")"},
+		{"jika 1:", "    tampilkan 1"}, {"selama 1:", "    tampilkan 1"}, {"ulangi i dari 1 sampai 2,5:", "    tampilkan i"},
+		{"i = 1", "ulangi i dari 1 sampai 2:", "    tampilkan i"}, {"ulangi i dalam 5:", "    tampilkan i"},
+		{"jika benar:", "    y = 1", "tampilkan y"},
+	} {
+		salah = append(salah, di(c...))
+	}
+	for _, sumber := range salah {
+		mau := periksaGo(t, sumber)
+		if strings.HasPrefix(mau, "(") {
+			t.Fatalf("%q: checker Go menerima", sumber)
+		}
+		if dapat := jalan(sumber); dapat != mau {
+			t.Errorf("%q: dapat %q, mau %q", sumber, dapat, mau)
+		}
+	}
+
+	// Contoh yang fiturnya sudah didukung harus sama; sisanya dilaporkan apa adanya.
+	contoh, _ := filepath.Glob("../../examples/*.nsk")
+	didukung := 0
+	for _, f := range contoh {
+		isi, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dapat := jalan(string(isi))
+		if strings.HasPrefix(dapat, "belum didukung") {
+			continue
+		}
+		didukung++
+		if mau := periksaGo(t, string(isi)); dapat != mau {
+			t.Errorf("%s: dapat %.400q, mau %.400q", f, dapat, mau)
+		}
+	}
+	t.Logf("%d dari %d contoh sudah didukung", didukung, len(contoh))
+}

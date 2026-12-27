@@ -4,7 +4,7 @@ pakai ekspresi
 
 # Membungkus satu atau banyak simpul dengan nama bagiannya.
 fungsi bagian(nama: teks, anak: daftar Simpul) -> Simpul:
-    hasil Simpul(nama, "", "", anak)
+    hasil Simpul(nama, "", "", anak, 0)
 
 fungsi satu(nama: teks, e: Simpul) -> Simpul:
     s = simpul(nama, "")
@@ -49,8 +49,9 @@ fungsi ur_gabungan(p: Pengurai) -> teks:
             hasil op
     hasil ""
 
-fungsi operasi(op: teks, kiri: Simpul, kanan: Simpul) -> Simpul:
+fungsi operasi(t: Token, op: teks, kiri: Simpul, kanan: Simpul) -> Simpul:
     s = satu(op, kiri)
+    s.baris = t.baris
     tambahkan(s.anak, kanan)
     hasil s
 
@@ -66,9 +67,9 @@ fungsi ur_perintah(p: Pengurai) -> Simpul:
         c.tipe = "tunda"
         hasil c
     jika adalah(p, "berhenti") atau adalah(p, "lewati"):
-        jenis = maju(p).isi
-        akhir_baris(p, jenis + " ditulis sendirian dalam satu baris")
-        hasil simpul(jenis, "")
+        t = maju(p)
+        akhir_baris(p, t.isi + " ditulis sendirian dalam satu baris")
+        hasil simpul_di(t, t.isi, "")
     jika adalah(p, "sementara"):
         maju(p)
         hasil satu("sementara", bagian("maka", ur_blok(p)))
@@ -95,10 +96,10 @@ fungsi ur_perintah(p: Pengurai) -> Simpul:
             gagal(p, "diharapkan '='")
         jika op != "" dan ada_panggilan(target):
             gagal(p, "simpan hasil fungsi ke variabel dulu sebelum memakai '" + op + "='")
-        maju(p)
+        tanda = maju(p)
         nilai = ur_ekspresi(p)
         jika op != "":
-            nilai = operasi(op, target, nilai)
+            nilai = operasi(tanda, op, target, nilai)
         akhir_baris(p, "ada sisa tulisan setelah ekspresi")
         c = satu("isi_bagian", satu("target", target))
         tambahkan(c.anak, satu("nilai", nilai))
@@ -106,6 +107,7 @@ fungsi ur_perintah(p: Pengurai) -> Simpul:
     t = maju(p)
     c = simpul("", "")
     op = ""
+    tanda = t
     jika t.jenis == "KUNCI" dan (t.isi == "tampilkan" atau t.isi == "hasil"):
         c.op = t.isi
     atau jika t.jenis == "NAMA" dan adalah(p, "="):
@@ -113,14 +115,14 @@ fungsi ur_perintah(p: Pengurai) -> Simpul:
         c = simpul("isi", t.isi)
     atau jika t.jenis == "NAMA" dan ur_gabungan(p) != "":
         op = ur_gabungan(p)
-        maju(p)
+        tanda = maju(p)
         c = simpul("isi", t.isi)
     lainnya:
         gagal(p, "perintah tidak dikenal di dekat \"" + t.isi + "\"")
     e = ur_ekspresi(p)
     akhir_baris(p, "ada sisa tulisan setelah ekspresi")
     jika op != "":
-        e = operasi(op, simpul("var", t.isi), e)
+        e = operasi(tanda, op, simpul_di(t, "var", t.isi), e)
     tambahkan(c.anak, satu("nilai", e))
     hasil c
 
@@ -175,7 +177,7 @@ fungsi ur_kepala(p: Pengurai) -> Simpul:
     jika nama.jenis != "NAMA" atau bukan adalah(p, "("):
         gagal(p, "bentuknya 'fungsi nama(a: angka) -> angka:'")
     maju(p)
-    f = simpul("fungsi", nama.isi)
+    f = simpul_di(nama, "fungsi", nama.isi)
     selama bukan adalah(p, ")"):
         tambahkan(f.anak, ur_param(p, "parameter ditulis 'nama: tipe'"))
         jika adalah(p, ","):

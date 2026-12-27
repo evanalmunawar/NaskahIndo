@@ -7,13 +7,20 @@ struktur Simpul:
     isi: teks
     tipe: teks
     anak: daftar Simpul
+    baris: angka
 
 struktur Pengurai:
     token: daftar Token
     pos: angka
 
 fungsi simpul(op: teks, isi: teks) -> Simpul:
-    hasil Simpul(op, isi, "", daftar(Simpul))
+    hasil Simpul(op, isi, "", daftar(Simpul), 0)
+
+# Simpul ekspresi menyimpan baris token asalnya, dipakai untuk pesan salah.
+fungsi simpul_di(t: Token, op: teks, isi: teks) -> Simpul:
+    s = simpul(op, isi)
+    s.baris = t.baris
+    hasil s
 
 fungsi lihat(p: Pengurai) -> Token:
     hasil p.token[p.pos]
@@ -60,7 +67,7 @@ fungsi ur_isi_kamus(p: Pengurai) -> teks:
     hasil "kamus " + k + " " + n
 
 fungsi gabung(t: Token, kiri: Simpul, kanan: Simpul) -> Simpul:
-    s = simpul(t.isi, "")
+    s = simpul_di(t, t.isi, "")
     tambahkan(s.anak, kiri)
     tambahkan(s.anak, kanan)
     hasil s
@@ -82,8 +89,8 @@ fungsi ur_dan(p: Pengurai) -> Simpul:
 fungsi ur_bukan(p: Pengurai) -> Simpul:
     jika bukan adalah(p, "bukan"):
         hasil ur_banding(p)
-    maju(p)
-    s = simpul("bukan", "")
+    t = maju(p)
+    s = simpul_di(t, "bukan", "")
     tambahkan(s.anak, ur_bukan(p))
     hasil s
 
@@ -118,11 +125,11 @@ fungsi ur_tunggal(p: Pengurai) -> Simpul:
             n = maju(p)
             jika n.jenis != "NAMA":
                 gagal(p, "setelah '.' harus nama")
-            s = simpul("anggota", n.isi)
+            s = simpul_di(t, "anggota", n.isi)
             tambahkan(s.anak, e)
             e = s
             lewati
-        s = simpul("indeks", "")
+        s = simpul_di(t, "indeks", "")
         tambahkan(s.anak, e)
         tambahkan(s.anak, ur_ekspresi(p))
         wajib(p, "]", "kurung siku belum ditutup")
@@ -143,42 +150,42 @@ fungsi ur_atom(p: Pengurai) -> Simpul:
     jika t.jenis == "ANGKA":
         maju(p)
         jika posisi(t.isi, ".") >= 0:
-            hasil simpul("desimal", t.isi)
-        hasil simpul("angka", t.isi)
+            hasil simpul_di(t, "desimal", t.isi)
+        hasil simpul_di(t, "angka", t.isi)
     jika t.jenis == "NAMA":
         maju(p)
         jika bukan adalah(p, "("):
-            hasil simpul("var", t.isi)
+            hasil simpul_di(t, "var", t.isi)
         maju(p)
         jika t.isi == "kamus":
-            s = simpul("kamus_baru", "")
+            s = simpul_di(t, "kamus_baru", "")
             s.tipe = ur_isi_kamus(p)
             hasil s
         jika t.isi == "daftar":
-            s = simpul("kosong", "")
+            s = simpul_di(t, "kosong", "")
             s.tipe = "daftar " + ur_tipe(p)
             wajib(p, ")", "kurung belum ditutup")
             hasil s
-        s = simpul("panggil", t.isi)
+        s = simpul_di(t, "panggil", t.isi)
         ur_deret(p, s, ")")
         hasil s
     jika t.jenis == "TEKS":
         maju(p)
-        hasil simpul("teks", t.isi)
+        hasil simpul_di(t, "teks", t.isi)
     jika adalah(p, "benar") atau adalah(p, "salah"):
         maju(p)
-        hasil simpul("logika", t.isi)
+        hasil simpul_di(t, "logika", t.isi)
     jika adalah(p, "kosong"):
         maju(p)
-        hasil simpul("nihil", "")
+        hasil simpul_di(t, "nihil", "")
     jika adalah(p, "["):
         maju(p)
-        s = simpul("daftar", "")
+        s = simpul_di(t, "daftar", "")
         ur_deret(p, s, "]")
         hasil s
     jika adalah(p, "-"):
         maju(p)
-        s = simpul("negatif", "")
+        s = simpul_di(t, "negatif", "")
         tambahkan(s.anak, ur_tunggal(p))
         hasil s
     jika adalah(p, "("):
@@ -192,6 +199,8 @@ fungsi ur_atom(p: Pengurai) -> Simpul:
 # Bentuk pohon dalam satu baris, misalnya (+ '' '' (angka '1' '') (var 'x' '')).
 fungsi bentuk_pohon(s: Simpul) -> teks:
     r = "(" + s.op + " '" + s.isi + "' '" + s.tipe + "'"
+    jika s.baris > 0:
+        r += " @" + teks(s.baris)
     ulangi a dalam s.anak:
         r += " " + bentuk_pohon(a)
     r += ")"

@@ -1,0 +1,396 @@
+# Modul pemeriksa tipe (tahap 1), mengikuti internal/checker.
+# Mengisi 'tipe' tiap simpul ekspresi. Belum mendukung struktur, kamus,
+# konstanta, pustaka, modul, bebaskan, dan sebagian besar fungsi bawaan.
+pakai pindai
+pakai ekspresi
+
+BAWAAN = " panjang tambahkan hapus kamus ada kunci potong posisi ganti huruf_besar huruf_kecil daftar bebaskan tanggal sekarang selisih_hari format rupiah uang teks jendela berjalan tombol bersihkan kotak judul perbarui tulis_file tambah_file pisah baca_file baca_baris ada_file bisa_baca bisa_angka bisa_desimal angka desimal tanya_teks tanya_angka tanya_desimal keluar argumen acak "
+
+struktur Pemeriksa:
+    nama: daftar teks
+    jenis: daftar teks
+    fungsi_ada: daftar Simpul
+    kini: Simpul
+
+fungsi tolak(baris: angka, pesan: teks):
+    galat(baris, pesan)
+
+fungsi belum(apa: teks):
+    tampilkan "belum didukung checker NaskahIndo: " + apa
+    keluar(2)
+
+# ---- tipe ----
+
+fungsi adalah_daftar(t: teks) -> logika:
+    hasil posisi(t, "daftar ") == 0
+
+fungsi unsur(t: teks) -> teks:
+    hasil potong(t, 7, panjang(t) - 1)
+
+fungsi dasar(t: teks) -> logika:
+    hasil t == "angka" atau t == "desimal" atau t == "teks" atau t == "logika" atau t == "tanggal"
+
+fungsi bilangan(t: teks) -> logika:
+    hasil t == "angka" atau t == "desimal"
+
+fungsi dasar_daftar(t: teks) -> teks:
+    r = t
+    selama adalah_daftar(r):
+        r = unsur(r)
+    hasil r
+
+fungsi bisa_kosong(t: teks) -> logika:
+    hasil t != "" dan t != "kosong" dan bukan dasar(t) dan bukan adalah_daftar(t) dan posisi(t, "kamus ") != 0
+
+fungsi muat(wadah: teks, isi: teks) -> logika:
+    hasil wadah == isi atau wadah == "desimal" dan isi == "angka" atau isi == "kosong" dan bisa_kosong(wadah)
+
+fungsi cek_tipe(t: teks, baris: angka):
+    jika posisi(t, "kamus ") == 0:
+        belum("kamus")
+    isi = dasar_daftar(t)
+    jika t != "" dan bukan dasar(isi) dan isi != "penunjuk":
+        tolak(baris, "tipe \"" + isi + "\" tidak dikenal")
+
+# ---- bantuan pohon ----
+
+# Bagian bernama milik sebuah perintah, atau kosong.
+fungsi cari_bagian(s: Simpul, nama: teks) -> Simpul:
+    ulangi a dalam s.anak:
+        jika a.op == nama:
+            hasil a
+    hasil kosong
+
+fungsi isi_bagian_dari(s: Simpul, nama: teks) -> daftar Simpul:
+    b = cari_bagian(s, nama)
+    jika b == kosong:
+        hasil daftar(Simpul)
+    hasil b.anak
+
+fungsi ekspresi_dari(s: Simpul, nama: teks) -> Simpul:
+    hasil cari_bagian(s, nama).anak[0]
+
+# ---- variabel dan fungsi ----
+
+fungsi cari_nama(v: Pemeriksa, nama: teks) -> angka:
+    ulangi i dari panjang(v.nama) - 1 sampai 0 langkah -1:
+        jika v.nama[i] == nama:
+            hasil i
+    hasil -1
+
+fungsi buat_nama(v: Pemeriksa, nama: teks, t: teks):
+    tambahkan(v.nama, nama)
+    tambahkan(v.jenis, t)
+
+fungsi pangkas(v: Pemeriksa, sisa: angka):
+    selama panjang(v.nama) > sisa:
+        hapus(v.nama, panjang(v.nama) - 1)
+        hapus(v.jenis, panjang(v.jenis) - 1)
+
+fungsi cari_fungsi(v: Pemeriksa, nama: teks) -> Simpul:
+    ulangi f dalam v.fungsi_ada:
+        jika f.isi == nama:
+            hasil f
+    hasil kosong
+
+# Parameter adalah semua anak kecuali bagian "isi".
+fungsi param_dari(f: Simpul) -> daftar Simpul:
+    semua = daftar(Simpul)
+    ulangi a dalam f.anak:
+        jika a.op == "param":
+            tambahkan(semua, a)
+    hasil semua
+
+# ---- ekspresi ----
+
+fungsi periksa_arg_jumlah(e: Simpul, butuh: angka, pesan: teks):
+    jika panjang(e.anak) != butuh:
+        tolak(e.baris, pesan)
+
+fungsi periksa_daftar_bawaan(v: Pemeriksa, e: Simpul):
+    butuh = 2
+    jika e.isi == "panjang" atau e.isi == "kunci":
+        butuh = 1
+    periksa_arg_jumlah(e, butuh, "\"" + e.isi + "\" butuh " + teks(butuh) + " nilai")
+    ulangi a dalam e.anak:
+        periksa(v, a)
+    d = e.anak[0].tipe
+    jika e.isi == "ada" atau e.isi == "kunci":
+        tolak(e.baris, "\"" + e.isi + "\" hanya untuk kamus")
+    jika bukan adalah_daftar(d) dan bukan (e.isi == "panjang" dan d == "teks"):
+        tolak(e.baris, "\"" + e.isi + "\" hanya untuk daftar")
+    e.tipe = "angka"
+    jika e.isi == "hapus":
+        e.tipe = ""
+        jika e.anak[1].tipe != "angka":
+            tolak(e.baris, "bentuknya hapus(daftar, nomor)")
+    jika e.isi == "tambahkan":
+        e.tipe = ""
+        jika bukan muat(unsur(d), e.anak[1].tipe):
+            tolak(e.baris, d + " tidak bisa diisi " + e.anak[1].tipe)
+
+fungsi periksa_panggil(v: Pemeriksa, e: Simpul):
+    jika e.isi == "bebaskan":
+        tolak(e.baris, "'bebaskan' tidak menghasilkan nilai")
+    jika e.isi == "teks":
+        periksa_arg_jumlah(e, 1, "'teks' butuh 1 nilai")
+        periksa(v, e.anak[0])
+        jika bukan dasar(e.anak[0].tipe):
+            tolak(e.baris, e.anak[0].tipe + " tidak bisa diubah jadi teks")
+        e.tipe = "teks"
+    atau jika posisi(" panjang tambahkan hapus ada kunci ", " " + e.isi + " ") >= 0:
+        periksa_daftar_bawaan(v, e)
+    atau jika posisi(BAWAAN, " " + e.isi + " ") >= 0:
+        belum("fungsi " + e.isi)
+    lainnya:
+        f = cari_fungsi(v, e.isi)
+        jika f == kosong:
+            tolak(e.baris, "fungsi \"" + e.isi + "\" belum dibuat")
+        param = param_dari(f)
+        periksa_arg_jumlah(e, panjang(param), "fungsi \"" + e.isi + "\" butuh " + teks(panjang(param)) + " nilai, diberi " + teks(panjang(e.anak)))
+        ulangi i dari 0 sampai panjang(e.anak) - 1:
+            periksa(v, e.anak[i])
+            jika bukan muat(param[i].tipe, e.anak[i].tipe):
+                tolak(e.baris, "parameter \"" + param[i].isi + "\" bertipe " + param[i].tipe + ", diberi " + e.anak[i].tipe)
+        e.tipe = f.tipe
+
+fungsi periksa_literal(v: Pemeriksa, e: Simpul):
+    jika panjang(e.anak) == 0:
+        tolak(e.baris, "daftar kosong ditulis 'daftar(angka)', 'daftar(teks)', dan seterusnya")
+    isi = ""
+    ulangi a dalam e.anak:
+        periksa(v, a)
+        jika isi == "" dan a.tipe == "kosong":
+            tolak(e.baris, "isi pertama daftar tidak boleh 'kosong'")
+        atau jika a.tipe == "":
+            tolak(e.baris, "daftar berisi kamus belum didukung")
+        atau jika isi == "" atau isi == "angka" dan a.tipe == "desimal":
+            isi = a.tipe
+        atau jika bukan muat(isi, a.tipe):
+            tolak(e.baris, "isi daftar harus setipe, ada " + isi + " dan " + a.tipe)
+    e.tipe = "daftar " + isi
+
+fungsi periksa_operasi(v: Pemeriksa, e: Simpul):
+    periksa(v, e.anak[0])
+    periksa(v, e.anak[1])
+    a = e.anak[0].tipe
+    b = e.anak[1].tipe
+    jika e.op == "+" dan a == "teks" dan b == "teks":
+        e.tipe = "teks"
+    lainnya:
+        dua = bilangan(a) dan bilangan(b)
+        cocok = dua
+        jika e.op == "dan" atau e.op == "atau":
+            cocok = a == "logika" dan b == "logika"
+        atau jika e.op == "==" atau e.op == "!=":
+            cocok = dua atau a == b dan (dasar(a) atau a == "penunjuk") atau a == "kosong" dan bisa_kosong(b) atau b == "kosong" dan bisa_kosong(a)
+        atau jika e.op == "<" atau e.op == ">" atau e.op == "<=" atau e.op == ">=":
+            cocok = dua atau a == "tanggal" dan b == "tanggal"
+        jika bukan cocok:
+            tolak(e.baris, "operasi \"" + e.op + "\" tidak bisa dipakai pada " + a + " dan " + b)
+        jika posisi(" dan atau == != < > <= >= ", " " + e.op + " ") >= 0:
+            e.tipe = "logika"
+        lainnya:
+            e.tipe = "angka"
+            jika a == "desimal" atau b == "desimal":
+                jika e.op == "%":
+                    tolak(e.baris, "'%' hanya untuk angka bulat")
+                e.tipe = "desimal"
+            jika e.op == "/":
+                e.tipe = "desimal"
+
+fungsi periksa(v: Pemeriksa, e: Simpul):
+    jika e.op == "nihil":
+        e.tipe = "kosong"
+    atau jika e.op == "daftar":
+        periksa_literal(v, e)
+    atau jika e.op == "indeks":
+        periksa(v, e.anak[0])
+        periksa(v, e.anak[1])
+        d = e.anak[0].tipe
+        nomor = e.anak[1].tipe == "angka"
+        jika d == "teks" dan nomor:
+            e.tipe = "teks"
+        atau jika adalah_daftar(d) dan nomor:
+            e.tipe = unsur(d)
+        lainnya:
+            tolak(e.baris, "bentuknya daftar[angka bulat] atau teks[angka bulat]")
+    atau jika e.op == "anggota":
+        periksa(v, e.anak[0])
+        tolak(e.baris, e.anak[0].tipe + " tidak punya \"" + e.isi + "\"")
+    atau jika e.op == "kosong":
+        cek_tipe(e.tipe, e.baris)
+    atau jika e.op == "kamus_baru":
+        belum("kamus")
+    atau jika e.op == "panggil":
+        periksa_panggil(v, e)
+        jika e.tipe == "":
+            tolak(e.baris, "fungsi \"" + e.isi + "\" tidak mengembalikan nilai")
+    atau jika e.op == "var":
+        i = cari_nama(v, e.isi)
+        jika i < 0:
+            tolak(e.baris, "variabel \"" + e.isi + "\" belum dibuat")
+        e.tipe = v.jenis[i]
+    atau jika e.op == "angka":
+        jika bukan bisa_angka(e.isi):
+            tolak(e.baris, "angka terlalu besar")
+        e.tipe = "angka"
+    atau jika e.op == "desimal":
+        jika bukan bisa_desimal(ganti(e.isi, ".", ",")):
+            tolak(e.baris, "angka terlalu besar")
+        e.tipe = "desimal"
+    atau jika e.op == "teks" atau e.op == "logika":
+        e.tipe = e.op
+    atau jika e.op == "bukan":
+        periksa(v, e.anak[0])
+        jika e.anak[0].tipe != "logika":
+            tolak(e.baris, "'bukan' hanya untuk benar/salah")
+        e.tipe = "logika"
+    atau jika e.op == "negatif":
+        periksa(v, e.anak[0])
+        jika bukan bilangan(e.anak[0].tipe):
+            tolak(e.baris, "hanya angka yang bisa dinegatifkan")
+        e.tipe = e.anak[0].tipe
+    lainnya:
+        periksa_operasi(v, e)
+
+# ---- perintah ----
+
+fungsi periksa_ulangi(v: Pemeriksa, c: Simpul, nilai: Simpul, t: teks):
+    jika cari_nama(v, c.isi) >= 0:
+        tolak(nilai.baris, "nama \"" + c.isi + "\" sudah dipakai variabel lain")
+    buat_nama(v, c.isi, t)
+    periksa_blok(v, isi_bagian_dari(c, "maka"))
+    pangkas(v, panjang(v.nama) - 1)
+
+fungsi periksa_perintah(v: Pemeriksa, c: Simpul):
+    jika c.op == "berhenti" atau c.op == "lewati":
+        lewati_saja = benar
+    atau jika c.op == "sementara":
+        periksa_blok(v, isi_bagian_dari(c, "maka"))
+    atau jika c.op == "isi_bagian":
+        target = ekspresi_dari(c, "target")
+        nilai = ekspresi_dari(c, "nilai")
+        periksa(v, target)
+        jika target.op == "indeks":
+            jika target.anak[0].tipe == "teks":
+                tolak(nilai.baris, "huruf di dalam teks tidak bisa diganti, buat teks baru")
+        periksa(v, nilai)
+        jika bukan muat(target.tipe, nilai.tipe):
+            tolak(nilai.baris, "isinya harus " + target.tipe + ", bukan " + nilai.tipe)
+    atau jika c.op == "panggil":
+        e = ekspresi_dari(c, "nilai")
+        jika e.isi == "bebaskan":
+            belum("bebaskan")
+        periksa_panggil(v, e)
+    lainnya:
+        periksa_nilai(v, c)
+
+# Perintah yang selalu diawali pemeriksaan nilainya.
+fungsi periksa_nilai(v: Pemeriksa, c: Simpul):
+    nilai = ekspresi_dari(c, "nilai")
+    periksa(v, nilai)
+    t = nilai.tipe
+    baris = nilai.baris
+    jika c.op == "tampilkan":
+        jika bukan dasar(dasar_daftar(t)):
+            tolak(baris, t + " tidak bisa ditampilkan langsung, tampilkan isinya satu per satu")
+    atau jika c.op == "hasil":
+        jika v.kini.tipe == "":
+            tolak(baris, "fungsi \"" + v.kini.isi + "\" tidak punya tipe hasil (tambahkan '-> tipe')")
+        jika bukan muat(v.kini.tipe, t):
+            tolak(baris, "hasil harus " + v.kini.tipe + ", bukan " + t)
+    atau jika c.op == "jika" atau c.op == "selama":
+        jika t != "logika":
+            tolak(baris, "syarat '" + c.op + "' harus benar/salah")
+        periksa_blok(v, isi_bagian_dari(c, "maka"))
+        periksa_blok(v, isi_bagian_dari(c, "lain"))
+    atau jika c.op == "ulangi":
+        sampai_ = ekspresi_dari(c, "sampai")
+        periksa(v, sampai_)
+        jika t != "angka" atau sampai_.tipe != "angka":
+            tolak(baris, "batas 'ulangi' harus angka bulat")
+        langkah = cari_bagian(c, "langkah")
+        jika langkah != kosong:
+            periksa(v, langkah.anak[0])
+            jika langkah.anak[0].tipe != "angka":
+                tolak(baris, "'langkah' harus angka bulat")
+        periksa_ulangi(v, c, nilai, "angka")
+    atau jika c.op == "ulangi_dalam":
+        isi = "teks"
+        jika adalah_daftar(t):
+            isi = unsur(t)
+        atau jika t != "teks":
+            tolak(baris, "'ulangi ... dalam' hanya untuk daftar, kamus, dan teks")
+        periksa_ulangi(v, c, nilai, isi)
+    atau jika c.op == "isi":
+        i = cari_nama(v, c.isi)
+        jika i < 0:
+            jika t == "kosong":
+                tolak(baris, "variabel baru \"" + c.isi + "\" tidak bisa langsung diisi 'kosong' karena tipenya belum diketahui")
+            buat_nama(v, c.isi, t)
+        atau jika bukan muat(v.jenis[i], t):
+            tolak(baris, "variabel \"" + c.isi + "\" bertipe " + v.jenis[i] + ", tidak bisa diisi " + t)
+
+# Variabel yang dibuat di dalam blok hilang saat blok selesai.
+fungsi periksa_blok(v: Pemeriksa, semua: daftar Simpul):
+    sisa = panjang(v.nama)
+    ulangi c dalam semua:
+        periksa_perintah(v, c)
+    pangkas(v, sisa)
+
+fungsi pasti_hasil(semua: daftar Simpul) -> logika:
+    ulangi c dalam semua:
+        jika c.op == "hasil":
+            hasil benar
+        jika c.op == "jika":
+            jika pasti_hasil(isi_bagian_dari(c, "maka")) dan pasti_hasil(isi_bagian_dari(c, "lain")):
+                hasil benar
+        jika c.op == "sementara":
+            jika pasti_hasil(isi_bagian_dari(c, "maka")):
+                hasil benar
+        jika c.op == "panggil":
+            jika ekspresi_dari(c, "nilai").isi == "keluar":
+                hasil benar
+    hasil salah
+
+fungsi cek_perulangan(semua: daftar Simpul, dalam_ulang: logika):
+    ulangi c dalam semua:
+        jika (c.op == "berhenti" atau c.op == "lewati") dan bukan dalam_ulang:
+            tolak(c.baris, "'" + c.op + "' hanya bisa dipakai di dalam perulangan")
+        ulang = dalam_ulang atau c.op == "selama" atau c.op == "ulangi" atau c.op == "ulangi_dalam"
+        cek_perulangan(isi_bagian_dari(c, "maka"), ulang)
+        cek_perulangan(isi_bagian_dari(c, "lain"), dalam_ulang)
+
+fungsi periksa_program(program: daftar Simpul):
+    v = Pemeriksa(daftar(teks), daftar(teks), daftar(Simpul), kosong)
+    ulangi f dalam program:
+        jika f.op != "fungsi":
+            belum(f.op)
+    ulangi f dalam program:
+        cek_tipe(f.tipe, f.baris)
+        jika cari_fungsi(v, f.isi) != kosong:
+            tolak(f.baris, "fungsi \"" + f.isi + "\" sudah ada")
+        jika posisi(BAWAAN, " " + f.isi + " ") >= 0:
+            tolak(f.baris, "\"" + f.isi + "\" sudah dipakai fungsi bawaan")
+        tambahkan(v.fungsi_ada, f)
+    ulangi f dalam program:
+        cek_perulangan(isi_bagian_dari(f, "isi"), salah)
+    utama_ = cari_fungsi(v, "utama")
+    sah = utama_ != kosong
+    jika sah:
+        sah = panjang(param_dari(utama_)) == 0 dan utama_.tipe == ""
+    jika bukan sah:
+        tampilkan "program harus punya 'fungsi utama():' tanpa parameter dan hasil"
+        keluar(1)
+    ulangi f dalam program:
+        v.kini = f
+        pangkas(v, 0)
+        ulangi a dalam param_dari(f):
+            cek_tipe(a.tipe, f.baris)
+            jika cari_nama(v, a.isi) >= 0:
+                tolak(f.baris, "parameter \"" + a.isi + "\" ditulis dua kali")
+            buat_nama(v, a.isi, a.tipe)
+        periksa_blok(v, isi_bagian_dari(f, "isi"))
+        jika f.tipe != "" dan bukan pasti_hasil(isi_bagian_dari(f, "isi")):
+            tolak(f.baris, "fungsi \"" + f.isi + "\" tidak selalu mengembalikan 'hasil'")

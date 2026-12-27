@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -14,12 +15,19 @@ import (
 // Fungsi-fungsi di bawah menulis pohon parser Go dalam bentuk yang sama
 // dengan bentuk_pohon di alat/ekspresi.nsk.
 func simpulPohon(op, isi, tipe string, anak ...string) string {
+	tipe, baris, ada := strings.Cut(tipe, "\x00")
 	s := "(" + op + " '" + isi + "' '" + tipe + "'"
+	if ada && baris != "0" {
+		s += " @" + baris
+	}
 	for _, a := range anak {
 		s += " " + a
 	}
 	return s + ")"
 }
+
+// tandaBaris disisipkan sesudah tipe, sama seperti " @N" di bentuk_pohon.
+func tandaBaris(n int) string { return "\x00" + strconv.Itoa(n) }
 
 func pohonEkspresi(e *parser.Ekspresi) string {
 	var anak []string
@@ -28,7 +36,7 @@ func pohonEkspresi(e *parser.Ekspresi) string {
 			anak = append(anak, pohonEkspresi(a))
 		}
 	}
-	return simpulPohon(e.Op, e.Isi, e.Tipe, anak...)
+	return simpulPohon(e.Op, e.Isi, e.Tipe+tandaBaris(e.Baris), anak...)
 }
 
 func pohonBlok(nama string, blok []*parser.Perintah) string {
@@ -60,6 +68,9 @@ func pohonPerintah(c *parser.Perintah) string {
 	if c.Tunda {
 		tipe = "tunda"
 	}
+	if c.Jenis == "berhenti" || c.Jenis == "lewati" {
+		tipe += tandaBaris(c.Nilai.Baris)
+	}
 	return simpulPohon(c.Jenis, c.Nama, tipe, anak...)
 }
 
@@ -86,12 +97,12 @@ func pohonProgram(p *parser.Program) string {
 	for _, l := range p.Pustaka {
 		var anak []string
 		for _, f := range l.Fungsi {
-			anak = append(anak, simpulPohon("fungsi", f.Nama, f.Hasil, pohonParam(f.Param)...))
+			anak = append(anak, simpulPohon("fungsi", f.Nama, f.Hasil+tandaBaris(f.Baris), pohonParam(f.Param)...))
 		}
 		tulis(simpulPohon("pustaka", l.Header, l.Tautan, anak...))
 	}
 	for _, f := range p.Fungsi {
-		tulis(simpulPohon("fungsi", f.Nama, f.Hasil, append(pohonParam(f.Param), pohonBlok("isi", f.Isi))...))
+		tulis(simpulPohon("fungsi", f.Nama, f.Hasil+tandaBaris(f.Baris), append(pohonParam(f.Param), pohonBlok("isi", f.Isi))...))
 	}
 	return b.String()
 }

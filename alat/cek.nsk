@@ -1,0 +1,16 @@
+# Memeriksa tipe sebuah file .nsk dan menampilkan pohonnya.
+# Pemakaian: naskah jalan alat/cek.nsk file.nsk
+pakai pindai
+pakai ekspresi
+pakai perintah
+pakai periksa
+
+fungsi utama():
+    a = argumen()
+    jika panjang(a) != 1:
+        tampilkan "pemakaian: cek file.nsk"
+        keluar(1)
+    program = ur_program(Pengurai(pindai(baca_file(a[0])), 0))
+    periksa_program(program)
+    ulangi f dalam program:
+        tampilkan bentuk_pohon(f)
