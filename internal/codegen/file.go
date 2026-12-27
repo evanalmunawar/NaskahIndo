@@ -19,6 +19,15 @@ static int nsk_ada_file(const char *nama) {
     if (f) fclose(f);
     return f != NULL;
 }
+/* Coba baca satu byte: folder bisa dibuka di Linux, tetapi tidak bisa dibaca. */
+static int nsk_bisa_baca(const char *nama) {
+    FILE *f = fopen(nama, "r");
+    if (!f) return 0;
+    fgetc(f);
+    int bisa = !ferror(f);
+    fclose(f);
+    return bisa;
+}
 static const char *nsk_baca_file(const char *nama) {
     FILE *f = fopen(nama, "r");
     if (!f) nsk_gagal_file("membuka", nama);
