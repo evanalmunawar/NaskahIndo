@@ -1,0 +1,257 @@
+# Modul parser perintah dan definisi, mengikuti internal/parser/parser.go.
+pakai pindai
+pakai ekspresi
+
+# Membungkus satu atau banyak simpul dengan nama bagiannya.
+fungsi bagian(nama: teks, anak: daftar Simpul) -> Simpul:
+    hasil Simpul(nama, "", "", anak)
+
+fungsi satu(nama: teks, e: Simpul) -> Simpul:
+    s = simpul(nama, "")
+    tambahkan(s.anak, e)
+    hasil s
+
+fungsi berikutnya(p: Pengurai) -> teks:
+    hasil p.token[p.pos + 1].isi
+
+fungsi akhir_baris(p: Pengurai, pesan: teks):
+    jika maju(p).jenis != "BARIS_BARU":
+        gagal(p, pesan)
+
+# Membaca ":" lalu ganti baris yang menjorok.
+fungsi masuk_blok(p: Pengurai, pesan: teks):
+    jika maju(p).jenis != "BARIS_BARU" atau maju(p).jenis != "MASUK":
+        gagal(p, pesan)
+
+fungsi ur_blok(p: Pengurai) -> daftar Simpul:
+    wajib(p, ":", "diharapkan ':'")
+    masuk_blok(p, "isi blok harus di baris baru dan menjorok ke dalam")
+    semua = daftar(Simpul)
+    selama lihat(p).jenis != "KELUAR":
+        tambahkan(semua, ur_perintah(p))
+    maju(p)
+    hasil semua
+
+fungsi ada_panggilan(e: Simpul) -> logika:
+    jika e.op == "panggil":
+        hasil benar
+    jika e.op == "daftar":
+        hasil salah
+    ulangi a dalam e.anak:
+        jika ada_panggilan(a):
+            hasil benar
+    hasil salah
+
+# '+=', '-=' dan seterusnya memberi operatornya, selain itu teks kosong.
+fungsi ur_gabungan(p: Pengurai) -> teks:
+    ulangi op dalam ["+", "-", "*", "/", "%"]:
+        jika adalah(p, op + "="):
+            hasil op
+    hasil ""
+
+fungsi operasi(op: teks, kiri: Simpul, kanan: Simpul) -> Simpul:
+    s = satu(op, kiri)
+    tambahkan(s.anak, kanan)
+    hasil s
+
+fungsi ur_perintah(p: Pengurai) -> Simpul:
+    jika adalah(p, "tunda"):
+        maju(p)
+        c = ur_perintah(p)
+        sah = c.op == "panggil" dan c.tipe == ""
+        jika sah:
+            sah = c.anak[0].anak[0].isi == "bebaskan"
+        jika bukan sah:
+            gagal(p, "untuk sekarang hanya 'tunda bebaskan(x)'")
+        c.tipe = "tunda"
+        hasil c
+    jika adalah(p, "berhenti") atau adalah(p, "lewati"):
+        jenis = maju(p).isi
+        akhir_baris(p, jenis + " ditulis sendirian dalam satu baris")
+        hasil simpul(jenis, "")
+    jika adalah(p, "sementara"):
+        maju(p)
+        hasil satu("sementara", bagian("maka", ur_blok(p)))
+    jika adalah(p, "jika"):
+        maju(p)
+        hasil ur_jika(p)
+    jika adalah(p, "selama"):
+        maju(p)
+        c = satu("selama", satu("nilai", ur_ekspresi(p)))
+        tambahkan(c.anak, bagian("maka", ur_blok(p)))
+        hasil c
+    jika adalah(p, "ulangi"):
+        maju(p)
+        hasil ur_ulangi(p)
+    awal = lihat(p)
+    jika awal.jenis == "NAMA" dan berikutnya(p) == "(":
+        e = ur_tunggal(p)
+        akhir_baris(p, "ada sisa tulisan setelah pemanggilan fungsi")
+        hasil satu("panggil", satu("nilai", e))
+    jika awal.jenis == "NAMA" dan (berikutnya(p) == "[" atau berikutnya(p) == "."):
+        target = ur_tunggal(p)
+        op = ur_gabungan(p)
+        jika op == "" dan bukan adalah(p, "="):
+            gagal(p, "diharapkan '='")
+        jika op != "" dan ada_panggilan(target):
+            gagal(p, "simpan hasil fungsi ke variabel dulu sebelum memakai '" + op + "='")
+        maju(p)
+        nilai = ur_ekspresi(p)
+        jika op != "":
+            nilai = operasi(op, target, nilai)
+        akhir_baris(p, "ada sisa tulisan setelah ekspresi")
+        c = satu("isi_bagian", satu("target", target))
+        tambahkan(c.anak, satu("nilai", nilai))
+        hasil c
+    t = maju(p)
+    c = simpul("", "")
+    op = ""
+    jika t.jenis == "KUNCI" dan (t.isi == "tampilkan" atau t.isi == "hasil"):
+        c.op = t.isi
+    atau jika t.jenis == "NAMA" dan adalah(p, "="):
+        maju(p)
+        c = simpul("isi", t.isi)
+    atau jika t.jenis == "NAMA" dan ur_gabungan(p) != "":
+        op = ur_gabungan(p)
+        maju(p)
+        c = simpul("isi", t.isi)
+    lainnya:
+        gagal(p, "perintah tidak dikenal di dekat \"" + t.isi + "\"")
+    e = ur_ekspresi(p)
+    akhir_baris(p, "ada sisa tulisan setelah ekspresi")
+    jika op != "":
+        e = operasi(op, simpul("var", t.isi), e)
+    tambahkan(c.anak, satu("nilai", e))
+    hasil c
+
+# "i dari a sampai b [langkah n]:" atau "x dalam d:".
+fungsi ur_ulangi(p: Pengurai) -> Simpul:
+    bentuk = "bentuknya 'ulangi i dari 1 sampai 5:'"
+    nama = maju(p)
+    jika nama.jenis == "NAMA" dan lihat(p).isi == "dalam":
+        maju(p)
+        c = simpul("ulangi_dalam", nama.isi)
+        tambahkan(c.anak, satu("nilai", ur_ekspresi(p)))
+        tambahkan(c.anak, bagian("maka", ur_blok(p)))
+        hasil c
+    jika nama.jenis != "NAMA" atau bukan adalah(p, "dari"):
+        gagal(p, bentuk)
+    maju(p)
+    c = simpul("ulangi", nama.isi)
+    tambahkan(c.anak, satu("nilai", ur_ekspresi(p)))
+    wajib(p, "sampai", bentuk)
+    tambahkan(c.anak, satu("sampai", ur_ekspresi(p)))
+    jika lihat(p).isi == "langkah":
+        maju(p)
+        tambahkan(c.anak, satu("langkah", ur_ekspresi(p)))
+    tambahkan(c.anak, bagian("maka", ur_blok(p)))
+    hasil c
+
+fungsi ur_jika(p: Pengurai) -> Simpul:
+    c = satu("jika", satu("nilai", ur_ekspresi(p)))
+    tambahkan(c.anak, bagian("maka", ur_blok(p)))
+    jika adalah(p, "atau"):
+        maju(p)
+        wajib(p, "jika", "setelah 'atau' harus 'jika'")
+        tambahkan(c.anak, satu("lain", ur_jika(p)))
+    atau jika adalah(p, "lainnya"):
+        maju(p)
+        tambahkan(c.anak, bagian("lain", ur_blok(p)))
+    hasil c
+
+fungsi ur_param(p: Pengurai, pesan: teks) -> Simpul:
+    n = maju(p)
+    jika n.jenis != "NAMA" atau bukan adalah(p, ":"):
+        gagal(p, pesan)
+    maju(p)
+    s = simpul("param", n.isi)
+    s.tipe = ur_tipe(p)
+    hasil s
+
+# "fungsi nama(...) -> tipe" tanpa isinya.
+fungsi ur_kepala(p: Pengurai) -> Simpul:
+    wajib(p, "fungsi", "di luar fungsi hanya boleh ada definisi 'fungsi'")
+    nama = maju(p)
+    jika nama.jenis != "NAMA" atau bukan adalah(p, "("):
+        gagal(p, "bentuknya 'fungsi nama(a: angka) -> angka:'")
+    maju(p)
+    f = simpul("fungsi", nama.isi)
+    selama bukan adalah(p, ")"):
+        tambahkan(f.anak, ur_param(p, "parameter ditulis 'nama: tipe'"))
+        jika adalah(p, ","):
+            maju(p)
+        atau jika bukan adalah(p, ")"):
+            gagal(p, "pisahkan parameter dengan koma")
+    maju(p)
+    jika adalah(p, "->"):
+        maju(p)
+        f.tipe = ur_tipe(p)
+    hasil f
+
+fungsi ur_pustaka(p: Pengurai) -> Simpul:
+    bentuk = "bentuknya pustaka \"math.h\": atau pustaka \"zlib.h\" tautkan \"z\":"
+    maju(p)
+    jika lihat(p).jenis != "TEKS":
+        gagal(p, bentuk)
+    l = simpul("pustaka", maju(p).isi)
+    jika adalah(p, "tautkan"):
+        maju(p)
+        jika lihat(p).jenis != "TEKS" atau lihat(p).isi == "":
+            gagal(p, bentuk)
+        l.tipe = maju(p).isi
+    wajib(p, ":", "diharapkan ':'")
+    masuk_blok(p, "isi pustaka harus menjorok ke dalam")
+    selama lihat(p).jenis != "KELUAR":
+        tambahkan(l.anak, ur_kepala(p))
+        akhir_baris(p, "fungsi pustaka ditulis satu baris, tanpa isi")
+    maju(p)
+    hasil l
+
+fungsi ur_struktur(p: Pengurai) -> Simpul:
+    maju(p)
+    nama = maju(p)
+    jika nama.jenis != "NAMA" atau bukan adalah(p, ":"):
+        gagal(p, "bentuknya 'struktur Nama:'")
+    maju(p)
+    masuk_blok(p, "isi struktur harus menjorok ke dalam")
+    s = simpul("struktur", nama.isi)
+    selama lihat(p).jenis != "KELUAR":
+        tambahkan(s.anak, ur_param(p, "isi struktur ditulis 'nama: tipe'"))
+        akhir_baris(p, "satu isi per baris")
+    maju(p)
+    hasil s
+
+# Definisi dikelompokkan seperti di parser Go.
+fungsi ur_program(p: Pengurai) -> daftar Simpul:
+    modul = daftar(Simpul)
+    bentukan = daftar(Simpul)
+    tetapan = daftar(Simpul)
+    luar = daftar(Simpul)
+    semua_fungsi = daftar(Simpul)
+    selama lihat(p).jenis != "AKHIR":
+        jika adalah(p, "pakai"):
+            maju(p)
+            nama = maju(p)
+            jika nama.jenis != "NAMA" atau maju(p).jenis != "BARIS_BARU":
+                gagal(p, "bentuknya 'pakai namamodul'")
+            tambahkan(modul, simpul("pakai", nama.isi))
+        atau jika adalah(p, "pustaka"):
+            tambahkan(luar, ur_pustaka(p))
+        atau jika adalah(p, "struktur"):
+            tambahkan(bentukan, ur_struktur(p))
+        atau jika lihat(p).jenis == "NAMA" dan berikutnya(p) == "=":
+            nama = maju(p)
+            maju(p)
+            k = simpul("konstanta", nama.isi)
+            tambahkan(k.anak, ur_ekspresi(p))
+            akhir_baris(p, "ada sisa tulisan setelah nilai konstanta")
+            tambahkan(tetapan, k)
+        lainnya:
+            f = ur_kepala(p)
+            tambahkan(f.anak, bagian("isi", ur_blok(p)))
+            tambahkan(semua_fungsi, f)
+    semua = daftar(Simpul)
+    ulangi kelompok dalam [modul, bentukan, tetapan, luar, semua_fungsi]:
+        ulangi s dalam kelompok:
+            tambahkan(semua, s)
+    hasil semua

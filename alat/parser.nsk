@@ -1,16 +1,14 @@
-# Menampilkan pohon ekspresi, satu ekspresi per baris.
-# Pemakaian: naskah jalan alat/parser.nsk file.txt
+# Menampilkan pohon sebuah file .nsk, satu definisi per baris.
+# Pemakaian: naskah jalan alat/parser.nsk file.nsk
 pakai pindai
 pakai ekspresi
+pakai perintah
 
 fungsi utama():
     a = argumen()
     jika panjang(a) != 1:
-        tampilkan "pemakaian: parser file.txt"
+        tampilkan "pemakaian: parser file.nsk"
         keluar(1)
     p = Pengurai(pindai(baca_file(a[0])), 0)
-    selama lihat(p).jenis != "AKHIR":
-        e = ur_ekspresi(p)
-        jika maju(p).jenis != "BARIS_BARU":
-            gagal(p, "ada sisa tulisan setelah ekspresi")
-        tampilkan bentuk_pohon(e)
+    ulangi s dalam ur_program(p):
+        tampilkan bentuk_pohon(s)
