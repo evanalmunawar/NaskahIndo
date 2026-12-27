@@ -50,6 +50,8 @@ func TestCekNaskah(t *testing.T) {
 		di("x = 0", "selama x < 3:", "    x += 1", "    jika x == 2:", "        lewati", "    atau jika x > 2:", "        berhenti", "    lainnya:", "        y = x", "    y = \"boleh, y yang tadi sudah hilang\""),
 		di("ulangi i dari 1 sampai 3 langkah 1:", "    tampilkan i", "ulangi c dalam \"abc\":", "    tampilkan c[0]", "ulangi i dalam [\"a\"]:", "    tampilkan i + \"b\"", "sementara:", "    tampilkan 1"),
 		"fungsi f(a: desimal, b: daftar teks) -> desimal:\n    jika a > 0:\n        hasil 1\n    lainnya:\n        hasil a\nfungsi g(p: penunjuk) -> logika:\n    hasil p == kosong\nfungsi utama():\n    x = f(2, [\"a\"])\n    f(x, daftar(teks))\n    tampilkan g(kosong)\n",
+		di(`s = potong("abc", 0, 1) + ganti(huruf_besar("a"), "A", huruf_kecil("B"))`, `d = pisah(s, "")`, "n = posisi(s, d[0]) + angka(s) + acak(1, 2)", "x = desimal(s)", `t = tanggal(1, 2, 2026)`, "tampilkan selisih_hari(sekarang(), t)", `tampilkan format(t, "HH") + rupiah(n) + uang(x, "IDR")`),
+		di(`tulis_file("a", "b")`, "d = baca_baris(\"a\")", "ada = ada_file(\"a\") dan bisa_baca(\"a\")", "tunda bebaskan(d)", "bebaskan(d)", "keluar(0)"),
 	}
 	for _, sumber := range sah {
 		mau := periksaGo(t, sumber)
@@ -78,12 +80,12 @@ func TestCekNaskah(t *testing.T) {
 		"tampilkan x", "tampilkan g()", "tampilkan 1 + \"a\"", "tampilkan 1,5 % 2", "tampilkan bukan 1",
 		"tampilkan -\"a\"", "tampilkan 99999999999999999999", "tampilkan []", "tampilkan [kosong]", "tampilkan [1, \"a\"]",
 		"tampilkan 1[0]", "tampilkan kosong", "tampilkan teks([1])", "tampilkan panjang(1)", "tampilkan 1 < \"a\"",
-		"x = kosong", "x = daftar(Apa)", "berhenti", "tampilkan (1).a",
+		"tampilkan potong(1, 2, 3)", "tampilkan posisi(\"a\")", "x = keluar(1)", "bebaskan(1)", "bebaskan(x)", "tampilkan bebaskan(x)", "x = kosong", "x = daftar(Apa)", "berhenti", "tampilkan (1).a",
 	} {
 		salah = append(salah, di(isi))
 	}
 	for _, c := range [][]string{
-		{"x = 1", "x = \"a\""}, {"s = \"a\"", "s[0] = \"b\""}, {"d = [1]", "d[0] = \"a\""}, {"d = [1]", "tambahkan(d, \"a\")"},
+		{"x = 1", "bebaskan(x)"}, {"x = 1", "x = \"a\""}, {"s = \"a\"", "s[0] = \"b\""}, {"d = [1]", "d[0] = \"a\""}, {"d = [1]", "tambahkan(d, \"a\")"},
 		{"jika 1:", "    tampilkan 1"}, {"selama 1:", "    tampilkan 1"}, {"ulangi i dari 1 sampai 2,5:", "    tampilkan i"},
 		{"i = 1", "ulangi i dari 1 sampai 2:", "    tampilkan i"}, {"ulangi i dalam 5:", "    tampilkan i"},
 		{"jika benar:", "    y = 1", "tampilkan y"},

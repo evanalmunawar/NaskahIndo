@@ -1,10 +1,13 @@
-# Modul pemeriksa tipe (tahap 1), mengikuti internal/checker.
+# Modul pemeriksa tipe (tahap 2), mengikuti internal/checker.
 # Mengisi 'tipe' tiap simpul ekspresi. Belum mendukung struktur, kamus,
-# konstanta, pustaka, modul, bebaskan, dan sebagian besar fungsi bawaan.
+# konstanta, pustaka, dan modul.
 pakai pindai
 pakai ekspresi
 
 BAWAAN = " panjang tambahkan hapus kamus ada kunci potong posisi ganti huruf_besar huruf_kecil daftar bebaskan tanggal sekarang selisih_hari format rupiah uang teks jendela berjalan tombol bersihkan kotak judul perbarui tulis_file tambah_file pisah baca_file baca_baris ada_file bisa_baca bisa_angka bisa_desimal angka desimal tanya_teks tanya_angka tanya_desimal keluar argumen acak "
+
+# Tiap fungsi bawaan: nama, tipe hasil ("-" bila tidak ada), lalu tipe parameter.
+TANDA_BAWAAN = "potong teks teks angka angka;posisi angka teks teks;ganti teks teks teks teks;huruf_besar teks teks;huruf_kecil teks teks;tanggal tanggal angka angka angka;sekarang tanggal;selisih_hari angka tanggal tanggal;format teks tanggal teks;rupiah teks desimal;uang teks desimal teks;jendela - teks angka angka;berjalan logika;tombol logika teks;bersihkan - teks;kotak - desimal desimal desimal desimal teks;judul - teks;perbarui -;tulis_file - teks teks;tambah_file - teks teks;pisah daftar_teks teks teks;baca_file teks teks;baca_baris daftar_teks teks;ada_file logika teks;bisa_baca logika teks;bisa_angka logika teks;bisa_desimal logika teks;angka angka teks;desimal desimal teks;tanya_teks teks teks;tanya_angka angka teks;tanya_desimal desimal teks;keluar - angka;argumen daftar_teks;acak angka angka angka"
 
 struktur Pemeriksa:
     nama: daftar teks
@@ -129,6 +132,38 @@ fungsi periksa_daftar_bawaan(v: Pemeriksa, e: Simpul):
         jika bukan muat(unsur(d), e.anak[1].tipe):
             tolak(e.baris, d + " tidak bisa diisi " + e.anak[1].tipe)
 
+# Memberi kata-kata tanda sebuah fungsi bawaan, atau daftar kosong.
+fungsi tanda_bawaan(nama: teks) -> daftar teks:
+    ulangi satu_tanda dalam pisah(TANDA_BAWAAN, ";"):
+        kata = pisah(satu_tanda, " ")
+        jika kata[0] == nama:
+            hasil kata
+    hasil daftar(teks)
+
+fungsi periksa_bawaan(v: Pemeriksa, e: Simpul, tanda: daftar teks):
+    butuh = panjang(tanda) - 2
+    periksa_arg_jumlah(e, butuh, "fungsi \"" + e.isi + "\" butuh " + teks(butuh) + " nilai, diberi " + teks(panjang(e.anak)))
+    ulangi i dari 0 sampai butuh - 1:
+        periksa(v, e.anak[i])
+        t = tanda[i + 2]
+        jika bukan muat(t, e.anak[i].tipe):
+            tolak(e.baris, "parameter \"" + t + "\" bertipe " + t + ", diberi " + e.anak[i].tipe)
+    jika tanda[1] != "-":
+        e.tipe = ganti(tanda[1], "_", " ")
+
+fungsi periksa_bebaskan(v: Pemeriksa, e: Simpul):
+    sah = panjang(e.anak) == 1
+    jika sah:
+        sah = e.anak[0].op == "var"
+    jika bukan sah:
+        tolak(e.baris, "bentuknya bebaskan(namaVariabel)")
+    periksa(v, e.anak[0])
+    t = e.anak[0].tipe
+    jika t == "penunjuk":
+        tolak(e.baris, "penunjuk dibebaskan dengan fungsi dari pustakanya, bukan 'bebaskan'")
+    jika bukan adalah_daftar(t):
+        tolak(e.baris, t + " tidak perlu dibebaskan, hanya daftar, kamus, dan struktur")
+
 fungsi periksa_panggil(v: Pemeriksa, e: Simpul):
     jika e.isi == "bebaskan":
         tolak(e.baris, "'bebaskan' tidak menghasilkan nilai")
@@ -140,19 +175,21 @@ fungsi periksa_panggil(v: Pemeriksa, e: Simpul):
         e.tipe = "teks"
     atau jika posisi(" panjang tambahkan hapus ada kunci ", " " + e.isi + " ") >= 0:
         periksa_daftar_bawaan(v, e)
-    atau jika posisi(BAWAAN, " " + e.isi + " ") >= 0:
-        belum("fungsi " + e.isi)
     lainnya:
-        f = cari_fungsi(v, e.isi)
-        jika f == kosong:
-            tolak(e.baris, "fungsi \"" + e.isi + "\" belum dibuat")
-        param = param_dari(f)
-        periksa_arg_jumlah(e, panjang(param), "fungsi \"" + e.isi + "\" butuh " + teks(panjang(param)) + " nilai, diberi " + teks(panjang(e.anak)))
-        ulangi i dari 0 sampai panjang(e.anak) - 1:
-            periksa(v, e.anak[i])
-            jika bukan muat(param[i].tipe, e.anak[i].tipe):
-                tolak(e.baris, "parameter \"" + param[i].isi + "\" bertipe " + param[i].tipe + ", diberi " + e.anak[i].tipe)
-        e.tipe = f.tipe
+        tanda = tanda_bawaan(e.isi)
+        jika panjang(tanda) > 0:
+            periksa_bawaan(v, e, tanda)
+        lainnya:
+            f = cari_fungsi(v, e.isi)
+            jika f == kosong:
+                tolak(e.baris, "fungsi \"" + e.isi + "\" belum dibuat")
+            param = param_dari(f)
+            periksa_arg_jumlah(e, panjang(param), "fungsi \"" + e.isi + "\" butuh " + teks(panjang(param)) + " nilai, diberi " + teks(panjang(e.anak)))
+            ulangi i dari 0 sampai panjang(e.anak) - 1:
+                periksa(v, e.anak[i])
+                jika bukan muat(param[i].tipe, e.anak[i].tipe):
+                    tolak(e.baris, "parameter \"" + param[i].isi + "\" bertipe " + param[i].tipe + ", diberi " + e.anak[i].tipe)
+            e.tipe = f.tipe
 
 fungsi periksa_literal(v: Pemeriksa, e: Simpul):
     jika panjang(e.anak) == 0:
@@ -281,8 +318,9 @@ fungsi periksa_perintah(v: Pemeriksa, c: Simpul):
     atau jika c.op == "panggil":
         e = ekspresi_dari(c, "nilai")
         jika e.isi == "bebaskan":
-            belum("bebaskan")
-        periksa_panggil(v, e)
+            periksa_bebaskan(v, e)
+        lainnya:
+            periksa_panggil(v, e)
     lainnya:
         periksa_nilai(v, c)
 
