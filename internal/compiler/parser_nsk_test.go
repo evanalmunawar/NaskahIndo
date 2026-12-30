@@ -92,7 +92,7 @@ func pohonProgram(p *parser.Program) string {
 		tulis(simpulPohon("struktur", s.Nama, tandaBaris(s.Baris), pohonParam(s.Isi)...))
 	}
 	for _, k := range p.Konstanta {
-		tulis(simpulPohon("konstanta", k.Nama, "", pohonEkspresi(k.Nilai)))
+		tulis(simpulPohon("konstanta", k.Nama, tandaBaris(k.Baris), pohonEkspresi(k.Nilai)))
 	}
 	for _, l := range p.Pustaka {
 		var anak []string

@@ -12,7 +12,7 @@ import (
 	"naskahindo/internal/parser"
 )
 
-func periksaGo(t *testing.T, sumber string) string {
+func periksaGo(t *testing.T, folder, sumber string) string {
 	token, err := lexer.Pindai(sumber)
 	if err != nil {
 		t.Fatal(err)
@@ -20,6 +20,11 @@ func periksaGo(t *testing.T, sumber string) string {
 	p, err := parser.Urai(token)
 	if err != nil {
 		t.Fatalf("%q: %v", sumber, err)
+	}
+	if len(p.Pakai) > 0 {
+		if err := gabungModul(p, folder, "a.nsk", map[string]string{}); err != nil {
+			return err.Error() + "\n"
+		}
 	}
 	if err := checker.Periksa(p); err != nil {
 		return err.Error() + "\n"
@@ -57,7 +62,7 @@ func TestCekNaskah(t *testing.T) {
 		"pustaka \"math.h\" tautkan \"m\":\n    fungsi sqrt(x: desimal) -> desimal\npustaka \"stdio.h\":\n    fungsi fopen(n: teks, m: teks) -> penunjuk\n    fungsi fclose(f: penunjuk) -> angka\nfungsi utama():\n    tampilkan sqrt(4)\n    f = fopen(\"a\", \"r\")\n    jika f != kosong:\n        fclose(f)\n",
 	}
 	for _, sumber := range sah {
-		mau := periksaGo(t, sumber)
+		mau := periksaGo(t, dir, sumber)
 		if !strings.HasPrefix(mau, "(") {
 			t.Fatalf("%q: checker Go menolak: %s", sumber, mau)
 		}
@@ -120,12 +125,57 @@ func TestCekNaskah(t *testing.T) {
 		salah = append(salah, p+"\n"+di("tampilkan 1"))
 	}
 	for _, sumber := range salah {
-		mau := periksaGo(t, sumber)
+		mau := periksaGo(t, dir, sumber)
 		if strings.HasPrefix(mau, "(") {
 			t.Fatalf("%q: checker Go menerima", sumber)
 		}
 		if dapat := jalan(sumber); dapat != mau {
 			t.Errorf("%q: dapat %q, mau %q", sumber, dapat, mau)
+		}
+	}
+
+	// Modul dan konstanta, termasuk pesan salah yang menyebut nama modulnya.
+	for _, modul := range []string{
+		"BATAS = -3\nSALAM = \"hai\"\nfungsi sapa() -> teks:\n    hasil SALAM\n",
+		"BATAS = 1 + 2\n",
+		"BATAS = 1\nfungsi sapa() -> teks:\n    hasil BATAS\n",
+		"BATAS = 1\nfungsi sapa() -> teks:\n    berhenti\n",
+		"BATAS = 1\nfungsi sapa() -> teks:\n    BATAS = 2\n    hasil \"\"\n",
+		"BATAS = 1\nfungsi utama():\n    tampilkan 1\n",
+		"pustaka \"a b\":\n    fungsi f()\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "lain.nsk"), []byte(modul), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		sumber := "pakai lain\n" + di("tampilkan sapa()", "tampilkan BATAS + 1")
+		if mau, dapat := periksaGo(t, dir, sumber), jalan(sumber); dapat != mau {
+			t.Errorf("modul %q: dapat %q, mau %q", modul, dapat, mau)
+		}
+	}
+	for _, sumber := range []string{
+		"A = 1\n" + di("A = 2"), "A = 1\n" + di("ulangi A dari 1 sampai 2:", "    tampilkan 1"),
+		"A = 1\nA = 2\n" + di("tampilkan A"), "A = [1]\n" + di("tampilkan 1"), "panjang = 1\n" + di("tampilkan 1"),
+		"A = 1\nfungsi f(A: angka):\n    tampilkan A\n" + di("f(1)"),
+	} {
+		if mau, dapat := periksaGo(t, dir, sumber), jalan(sumber); dapat != mau {
+			t.Errorf("%q: dapat %q, mau %q", sumber, dapat, mau)
+		}
+	}
+
+	// Alat-alat NaskahIndo harus bisa memeriksa dirinya sendiri.
+	for _, nama := range []string{"lexer.nsk", "parser.nsk", "cek.nsk"} {
+		jalur := "../../alat/" + nama
+		isi, err := os.ReadFile(jalur)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mau := periksaGo(t, "../../alat", string(isi))
+		if !strings.HasPrefix(mau, "(") {
+			t.Fatalf("%s: checker Go menolak: %s", nama, mau)
+		}
+		out, err := exec.Command(program, jalur).CombinedOutput()
+		if err != nil || string(out) != mau {
+			t.Errorf("%s: berbeda (%v): %.400q", nama, err, out)
 		}
 	}
 
@@ -142,7 +192,7 @@ func TestCekNaskah(t *testing.T) {
 			continue
 		}
 		didukung++
-		if mau := periksaGo(t, string(isi)); dapat != mau {
+		if mau := periksaGo(t, dir, string(isi)); dapat != mau {
 			t.Errorf("%s: dapat %.400q, mau %.400q", f, dapat, mau)
 		}
 	}

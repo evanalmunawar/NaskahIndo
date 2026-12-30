@@ -1,0 +1,53 @@
+# Modul penggabung: memuat semua 'pakai', mengikuti internal/compiler/modul.go.
+pakai pindai
+pakai ekspresi
+pakai perintah
+
+fungsi urai_file(nama: teks) -> daftar Simpul:
+    hasil ur_program(Pengurai(pindai(baca_file(nama)), 0))
+
+fungsi sudah_ada(semua: daftar teks, nama: teks) -> logika:
+    ulangi x dalam semua:
+        jika x == nama:
+            hasil benar
+    hasil salah
+
+fungsi batal(pesan: teks):
+    tampilkan pesan
+    keluar(1)
+
+# Modul dicari di folder file utama dan dimuat satu kali.
+fungsi muat_program(utama_: teks) -> daftar Simpul:
+    bagian_jalur = pisah(ganti(utama_, "\\", "/"), "/")
+    folder = ""
+    ulangi i dari 0 sampai panjang(bagian_jalur) - 2:
+        folder += bagian_jalur[i] + "/"
+    semua = urai_file(utama_)
+    sudah = [bagian_jalur[panjang(bagian_jalur) - 1]]
+    antre = daftar(teks)
+    ulangi s dalam semua:
+        jika s.op == "pakai":
+            tambahkan(antre, s.isi)
+    selama panjang(antre) > 0:
+        nama = antre[0] + ".nsk"
+        hapus(antre, 0)
+        jika sudah_ada(sudah, nama):
+            lewati
+        tambahkan(sudah, nama)
+        jika bukan bisa_baca(folder + nama):
+            batal("modul \"" + nama + "\" tidak bisa dibuka")
+        ulangi s dalam urai_file(folder + nama):
+            jika s.op == "pakai":
+                tambahkan(antre, s.isi)
+                lewati
+            jika s.op == "fungsi" dan s.isi == "utama":
+                batal(nama + ": modul tidak boleh punya fungsi utama")
+            s.berkas = nama
+            tambahkan(semua, s)
+    # Kelompokkan lagi per jenis, seperti program satu file.
+    urut = daftar(Simpul)
+    ulangi jenis_ dalam ["pakai", "struktur", "konstanta", "pustaka", "fungsi"]:
+        ulangi s dalam semua:
+            jika s.op == jenis_:
+                tambahkan(urut, s)
+    hasil urut

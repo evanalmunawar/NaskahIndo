@@ -8,13 +8,14 @@ struktur Simpul:
     tipe: teks
     anak: daftar Simpul
     baris: angka
+    berkas: teks
 
 struktur Pengurai:
     token: daftar Token
     pos: angka
 
 fungsi simpul(op: teks, isi: teks) -> Simpul:
-    hasil Simpul(op, isi, "", daftar(Simpul), 0)
+    hasil Simpul(op, isi, "", daftar(Simpul), 0, "")
 
 # Simpul ekspresi menyimpan baris token asalnya, dipakai untuk pesan salah.
 fungsi simpul_di(t: Token, op: teks, isi: teks) -> Simpul:

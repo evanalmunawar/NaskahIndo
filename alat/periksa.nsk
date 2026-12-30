@@ -1,6 +1,5 @@
-# Modul pemeriksa tipe (tahap 4), mengikuti internal/checker.
-# Mengisi 'tipe' tiap simpul ekspresi. Belum mendukung konstanta
-# dan modul.
+# Modul pemeriksa tipe (tahap 5), mengikuti internal/checker.
+# Mengisi 'tipe' tiap simpul ekspresi. Modul digabung dulu lewat modul.nsk.
 pakai pindai
 pakai ekspresi
 
@@ -16,9 +15,12 @@ struktur Pemeriksa:
     kini: Simpul
     bentukan: daftar Simpul
     luar: daftar Simpul
+    tetapan: daftar Simpul
+    awalan: teks
 
-fungsi tolak(baris: angka, pesan: teks):
-    galat(baris, pesan)
+fungsi tolak(v: Pemeriksa, baris: angka, pesan: teks):
+    tampilkan v.awalan + "baris " + teks(baris) + ": " + pesan
+    keluar(1)
 
 fungsi belum(apa: teks):
     tampilkan "belum didukung checker NaskahIndo: " + apa
@@ -60,12 +62,12 @@ fungsi cek_tipe(v: Pemeriksa, t: teks, baris: angka):
     jika adalah_kamus(t):
         k = bagian_kamus(t)
         jika k[0] != "teks" dan k[0] != "angka":
-            tolak(baris, "kunci kamus hanya teks atau angka, bukan " + k[0])
+            tolak(v, baris, "kunci kamus hanya teks atau angka, bukan " + k[0])
         jika bukan dasar(k[1]) dan cari_struktur(v, k[1]) == kosong:
-            tolak(baris, "nilai kamus tidak bisa bertipe \"" + k[1] + "\"")
+            tolak(v, baris, "nilai kamus tidak bisa bertipe \"" + k[1] + "\"")
     isi = dasar_daftar(t)
     jika t != "" dan bukan adalah_kamus(t) dan bukan dasar(isi) dan isi != "penunjuk" dan cari_struktur(v, isi) == kosong:
-        tolak(baris, "tipe \"" + isi + "\" tidak dikenal")
+        tolak(v, baris, "tipe \"" + isi + "\" tidak dikenal")
 
 # Nama struktur didaftarkan dulu, supaya isinya boleh saling merujuk.
 fungsi daftar_struktur(v: Pemeriksa, program: daftar Simpul):
@@ -73,14 +75,14 @@ fungsi daftar_struktur(v: Pemeriksa, program: daftar Simpul):
         jika s.op != "struktur":
             lewati
         jika dasar(s.isi) atau s.isi == "penunjuk" atau posisi(BAWAAN, " " + s.isi + " ") >= 0 atau cari_struktur(v, s.isi) != kosong:
-            tolak(s.baris, "nama \"" + s.isi + "\" sudah dipakai")
+            tolak(v, s.baris, "nama \"" + s.isi + "\" sudah dipakai")
         tambahkan(v.bentukan, s)
     ulangi s dalam v.bentukan:
         ada = daftar(teks)
         ulangi a dalam s.anak:
             ulangi lama dalam ada:
                 jika lama == a.isi:
-                    tolak(s.baris, "\"" + a.isi + "\" ditulis dua kali")
+                    tolak(v, s.baris, "\"" + a.isi + "\" ditulis dua kali")
             tambahkan(ada, a.isi)
             cek_tipe(v, a.tipe, s.baris)
 
@@ -97,10 +99,10 @@ fungsi bagian_kamus(t: teks) -> daftar teks:
         nilai += " " + kata[i]
     hasil [kata[1], nilai]
 
-fungsi cek_kunci(t: teks, kunci_: teks, baris: angka):
+fungsi cek_kunci(v: Pemeriksa, t: teks, kunci_: teks, baris: angka):
     k = bagian_kamus(t)[0]
     jika kunci_ != k:
-        tolak(baris, "kunci kamus ini harus " + k + ", bukan " + kunci_)
+        tolak(v, baris, "kunci kamus ini harus " + k + ", bukan " + kunci_)
 
 # ---- bantuan pohon ----
 
@@ -182,40 +184,86 @@ fungsi daftar_pustaka(v: Pemeriksa, program: daftar Simpul):
     ulangi l dalam program:
         jika l.op != "pustaka":
             lewati
+        v.awalan = asal(l)
         jika bukan nama_sah(l.isi, "./+-"):
-            tolak(l.baris, "nama header \"" + l.isi + "\" tidak sah")
+            tolak(v, l.baris, "nama header \"" + l.isi + "\" tidak sah")
         jika l.tipe != "" dan bukan nama_sah(l.tipe, ".+-"):
-            tolak(l.baris, "nama tautan \"" + l.tipe + "\" tidak sah")
+            tolak(v, l.baris, "nama tautan \"" + l.tipe + "\" tidak sah")
         ulangi f dalam l.anak:
             n = f.isi
             jika cari_fungsi(v, n) != kosong atau cari_luar(v, n) != kosong atau posisi(BAWAAN, " " + n + " ") >= 0 atau cari_struktur(v, n) != kosong:
-                tolak(f.baris, "nama \"" + n + "\" sudah dipakai")
+                tolak(v, f.baris, "nama \"" + n + "\" sudah dipakai")
             jika bukan nama_sah(n, "") atau posisi(ANGKA_C, n[0]) >= 0 atau n == "main":
-                tolak(f.baris, "\"" + n + "\" bukan nama fungsi C yang sah")
+                tolak(v, f.baris, "\"" + n + "\" bukan nama fungsi C yang sah")
             jika f.tipe != "" dan bukan tipe_pustaka(f.tipe):
-                tolak(f.baris, "fungsi pustaka tidak bisa mengembalikan " + f.tipe)
+                tolak(v, f.baris, "fungsi pustaka tidak bisa mengembalikan " + f.tipe)
             ulangi a dalam f.anak:
                 jika bukan tipe_pustaka(a.tipe):
-                    tolak(f.baris, "fungsi pustaka tidak bisa menerima " + a.tipe)
+                    tolak(v, f.baris, "fungsi pustaka tidak bisa menerima " + a.tipe)
             tambahkan(v.luar, f)
+        v.awalan = ""
+
+# ---- konstanta ----
+
+fungsi asal(s: Simpul) -> teks:
+    jika s.berkas == "":
+        hasil ""
+    hasil s.berkas + ": "
+
+fungsi cari_tetapan(v: Pemeriksa, nama: teks) -> Simpul:
+    ulangi k dalam v.tetapan:
+        jika k.isi == nama:
+            hasil k
+    hasil kosong
+
+# Variabel tidak boleh memakai nama konstanta.
+fungsi boleh_jadi_nama(v: Pemeriksa, nama: teks, baris: angka):
+    jika cari_tetapan(v, nama) != kosong:
+        tolak(v, baris, "\"" + nama + "\" adalah konstanta, tidak bisa diubah atau dipakai sebagai nama variabel")
+
+fungsi daftar_konstanta(v: Pemeriksa, program: daftar Simpul):
+    ulangi k dalam program:
+        jika k.op != "konstanta":
+            lewati
+        v.awalan = asal(k)
+        n = k.isi
+        jika cari_tetapan(v, n) != kosong atau cari_fungsi(v, n) != kosong atau cari_luar(v, n) != kosong atau posisi(BAWAAN, " " + n + " ") >= 0 atau cari_struktur(v, n) != kosong:
+            tolak(v, k.baris, "nama \"" + n + "\" sudah dipakai")
+        nilai = k.anak[0]
+        x = nilai
+        jika x.op == "negatif":
+            jika x.anak[0].op == "angka" atau x.anak[0].op == "desimal":
+                x = x.anak[0]
+        jika x.op != "angka" dan x.op != "desimal" dan x.op != "teks" dan x.op != "logika":
+            tolak(v, k.baris, "konstanta \"" + n + "\" harus berupa angka, desimal, teks, benar, atau salah")
+        periksa(v, nilai)
+        tambahkan(v.tetapan, k)
+        v.awalan = ""
+
+# Pemakaian konstanta sama dengan menulis nilainya di tempat itu.
+fungsi salin_tetapan(e: Simpul, nilai: Simpul):
+    e.op = nilai.op
+    e.isi = nilai.isi
+    e.tipe = nilai.tipe
+    e.anak = nilai.anak
 
 # ---- ekspresi ----
 
-fungsi periksa_arg_jumlah(e: Simpul, butuh: angka, pesan: teks):
+fungsi periksa_arg_jumlah(v: Pemeriksa, e: Simpul, butuh: angka, pesan: teks):
     jika panjang(e.anak) != butuh:
-        tolak(e.baris, pesan)
+        tolak(v, e.baris, pesan)
 
 fungsi periksa_daftar_bawaan(v: Pemeriksa, e: Simpul):
     butuh = 2
     jika e.isi == "panjang" atau e.isi == "kunci":
         butuh = 1
-    periksa_arg_jumlah(e, butuh, "\"" + e.isi + "\" butuh " + teks(butuh) + " nilai")
+    periksa_arg_jumlah(v, e, butuh, "\"" + e.isi + "\" butuh " + teks(butuh) + " nilai")
     ulangi a dalam e.anak:
         periksa(v, a)
     d = e.anak[0].tipe
     jika adalah_kamus(d) dan e.isi != "tambahkan":
         jika panjang(e.anak) == 2:
-            cek_kunci(d, e.anak[1].tipe, e.baris)
+            cek_kunci(v, d, e.anak[1].tipe, e.baris)
         jika e.isi == "panjang":
             e.tipe = "angka"
         atau jika e.isi == "ada":
@@ -229,18 +277,18 @@ fungsi periksa_daftar_bawaan(v: Pemeriksa, e: Simpul):
 
 fungsi periksa_bawaan_daftar(v: Pemeriksa, e: Simpul, d: teks):
     jika e.isi == "ada" atau e.isi == "kunci":
-        tolak(e.baris, "\"" + e.isi + "\" hanya untuk kamus")
+        tolak(v, e.baris, "\"" + e.isi + "\" hanya untuk kamus")
     jika bukan adalah_daftar(d) dan bukan (e.isi == "panjang" dan d == "teks"):
-        tolak(e.baris, "\"" + e.isi + "\" hanya untuk daftar")
+        tolak(v, e.baris, "\"" + e.isi + "\" hanya untuk daftar")
     e.tipe = "angka"
     jika e.isi == "hapus":
         e.tipe = ""
         jika e.anak[1].tipe != "angka":
-            tolak(e.baris, "bentuknya hapus(daftar, nomor)")
+            tolak(v, e.baris, "bentuknya hapus(daftar, nomor)")
     jika e.isi == "tambahkan":
         e.tipe = ""
         jika bukan muat(unsur(d), e.anak[1].tipe):
-            tolak(e.baris, d + " tidak bisa diisi " + e.anak[1].tipe)
+            tolak(v, e.baris, d + " tidak bisa diisi " + e.anak[1].tipe)
 
 # Memberi kata-kata tanda sebuah fungsi bawaan, atau daftar kosong.
 fungsi tanda_bawaan(nama: teks) -> daftar teks:
@@ -252,12 +300,12 @@ fungsi tanda_bawaan(nama: teks) -> daftar teks:
 
 fungsi periksa_bawaan(v: Pemeriksa, e: Simpul, tanda: daftar teks):
     butuh = panjang(tanda) - 2
-    periksa_arg_jumlah(e, butuh, "fungsi \"" + e.isi + "\" butuh " + teks(butuh) + " nilai, diberi " + teks(panjang(e.anak)))
+    periksa_arg_jumlah(v, e, butuh, "fungsi \"" + e.isi + "\" butuh " + teks(butuh) + " nilai, diberi " + teks(panjang(e.anak)))
     ulangi i dari 0 sampai butuh - 1:
         periksa(v, e.anak[i])
         t = tanda[i + 2]
         jika bukan muat(t, e.anak[i].tipe):
-            tolak(e.baris, "parameter \"" + t + "\" bertipe " + t + ", diberi " + e.anak[i].tipe)
+            tolak(v, e.baris, "parameter \"" + t + "\" bertipe " + t + ", diberi " + e.anak[i].tipe)
     jika tanda[1] != "-":
         e.tipe = ganti(tanda[1], "_", " ")
 
@@ -266,33 +314,33 @@ fungsi periksa_bebaskan(v: Pemeriksa, e: Simpul):
     jika sah:
         sah = e.anak[0].op == "var"
     jika bukan sah:
-        tolak(e.baris, "bentuknya bebaskan(namaVariabel)")
+        tolak(v, e.baris, "bentuknya bebaskan(namaVariabel)")
     periksa(v, e.anak[0])
     t = e.anak[0].tipe
     jika t == "penunjuk":
-        tolak(e.baris, "penunjuk dibebaskan dengan fungsi dari pustakanya, bukan 'bebaskan'")
+        tolak(v, e.baris, "penunjuk dibebaskan dengan fungsi dari pustakanya, bukan 'bebaskan'")
     jika bukan adalah_daftar(t) dan bukan adalah_kamus(t) dan cari_struktur(v, t) == kosong:
-        tolak(e.baris, t + " tidak perlu dibebaskan, hanya daftar, kamus, dan struktur")
+        tolak(v, e.baris, t + " tidak perlu dibebaskan, hanya daftar, kamus, dan struktur")
 
 # Nilai yang dikirim ke fungsi buatan sendiri atau fungsi pustaka.
 fungsi periksa_kirim(v: Pemeriksa, e: Simpul, f: Simpul):
     param = param_dari(f)
-    periksa_arg_jumlah(e, panjang(param), "fungsi \"" + e.isi + "\" butuh " + teks(panjang(param)) + " nilai, diberi " + teks(panjang(e.anak)))
+    periksa_arg_jumlah(v, e, panjang(param), "fungsi \"" + e.isi + "\" butuh " + teks(panjang(param)) + " nilai, diberi " + teks(panjang(e.anak)))
     ulangi i dari 0 sampai panjang(e.anak) - 1:
         periksa(v, e.anak[i])
         jika bukan muat(param[i].tipe, e.anak[i].tipe):
-            tolak(e.baris, "parameter \"" + param[i].isi + "\" bertipe " + param[i].tipe + ", diberi " + e.anak[i].tipe)
+            tolak(v, e.baris, "parameter \"" + param[i].isi + "\" bertipe " + param[i].tipe + ", diberi " + e.anak[i].tipe)
     e.tipe = f.tipe
 
 # Pemain("Budi", 80): satu nilai untuk tiap isi struktur.
 fungsi periksa_buat(v: Pemeriksa, e: Simpul, s: Simpul):
     butuh = panjang(s.anak)
-    periksa_arg_jumlah(e, butuh, "\"" + s.isi + "\" butuh " + teks(butuh) + " nilai, diberi " + teks(panjang(e.anak)))
+    periksa_arg_jumlah(v, e, butuh, "\"" + s.isi + "\" butuh " + teks(butuh) + " nilai, diberi " + teks(panjang(e.anak)))
     ulangi i dari 0 sampai butuh - 1:
         periksa(v, e.anak[i])
         x = s.anak[i]
         jika bukan muat(x.tipe, e.anak[i].tipe):
-            tolak(e.baris, "\"" + x.isi + "\" bertipe " + x.tipe + ", diberi " + e.anak[i].tipe)
+            tolak(v, e.baris, "\"" + x.isi + "\" bertipe " + x.tipe + ", diberi " + e.anak[i].tipe)
     e.op = "buat"
     e.tipe = s.isi
 
@@ -305,19 +353,19 @@ fungsi periksa_anggota(v: Pemeriksa, e: Simpul):
                 e.tipe = a.tipe
                 berhenti
     jika e.tipe == "":
-        tolak(e.baris, e.anak[0].tipe + " tidak punya \"" + e.isi + "\"")
+        tolak(v, e.baris, e.anak[0].tipe + " tidak punya \"" + e.isi + "\"")
 
 fungsi periksa_panggil(v: Pemeriksa, e: Simpul):
     jika e.isi == "bebaskan":
-        tolak(e.baris, "'bebaskan' tidak menghasilkan nilai")
+        tolak(v, e.baris, "'bebaskan' tidak menghasilkan nilai")
     bentuk = cari_struktur(v, e.isi)
     jika bentuk != kosong:
         periksa_buat(v, e, bentuk)
     atau jika e.isi == "teks":
-        periksa_arg_jumlah(e, 1, "'teks' butuh 1 nilai")
+        periksa_arg_jumlah(v, e, 1, "'teks' butuh 1 nilai")
         periksa(v, e.anak[0])
         jika bukan dasar(e.anak[0].tipe):
-            tolak(e.baris, e.anak[0].tipe + " tidak bisa diubah jadi teks")
+            tolak(v, e.baris, e.anak[0].tipe + " tidak bisa diubah jadi teks")
         e.tipe = "teks"
     atau jika posisi(" panjang tambahkan hapus ada kunci ", " " + e.isi + " ") >= 0:
         periksa_daftar_bawaan(v, e)
@@ -330,23 +378,23 @@ fungsi periksa_panggil(v: Pemeriksa, e: Simpul):
         lainnya:
             f = cari_fungsi(v, e.isi)
             jika f == kosong:
-                tolak(e.baris, "fungsi \"" + e.isi + "\" belum dibuat")
+                tolak(v, e.baris, "fungsi \"" + e.isi + "\" belum dibuat")
             periksa_kirim(v, e, f)
 
 fungsi periksa_literal(v: Pemeriksa, e: Simpul):
     jika panjang(e.anak) == 0:
-        tolak(e.baris, "daftar kosong ditulis 'daftar(angka)', 'daftar(teks)', dan seterusnya")
+        tolak(v, e.baris, "daftar kosong ditulis 'daftar(angka)', 'daftar(teks)', dan seterusnya")
     isi = ""
     ulangi a dalam e.anak:
         periksa(v, a)
         jika isi == "" dan a.tipe == "kosong":
-            tolak(e.baris, "isi pertama daftar tidak boleh 'kosong'")
+            tolak(v, e.baris, "isi pertama daftar tidak boleh 'kosong'")
         atau jika a.tipe == "" atau adalah_kamus(a.tipe):
-            tolak(e.baris, "daftar berisi kamus belum didukung")
+            tolak(v, e.baris, "daftar berisi kamus belum didukung")
         atau jika isi == "" atau isi == "angka" dan a.tipe == "desimal":
             isi = a.tipe
         atau jika bukan muat(isi, a.tipe):
-            tolak(e.baris, "isi daftar harus setipe, ada " + isi + " dan " + a.tipe)
+            tolak(v, e.baris, "isi daftar harus setipe, ada " + isi + " dan " + a.tipe)
     e.tipe = "daftar " + isi
 
 fungsi periksa_operasi(v: Pemeriksa, e: Simpul):
@@ -366,14 +414,14 @@ fungsi periksa_operasi(v: Pemeriksa, e: Simpul):
         atau jika e.op == "<" atau e.op == ">" atau e.op == "<=" atau e.op == ">=":
             cocok = dua atau a == "tanggal" dan b == "tanggal"
         jika bukan cocok:
-            tolak(e.baris, "operasi \"" + e.op + "\" tidak bisa dipakai pada " + a + " dan " + b)
+            tolak(v, e.baris, "operasi \"" + e.op + "\" tidak bisa dipakai pada " + a + " dan " + b)
         jika posisi(" dan atau == != < > <= >= ", " " + e.op + " ") >= 0:
             e.tipe = "logika"
         lainnya:
             e.tipe = "angka"
             jika a == "desimal" atau b == "desimal":
                 jika e.op == "%":
-                    tolak(e.baris, "'%' hanya untuk angka bulat")
+                    tolak(v, e.baris, "'%' hanya untuk angka bulat")
                 e.tipe = "desimal"
             jika e.op == "/":
                 e.tipe = "desimal"
@@ -389,14 +437,14 @@ fungsi periksa(v: Pemeriksa, e: Simpul):
         d = e.anak[0].tipe
         nomor = e.anak[1].tipe == "angka"
         jika adalah_kamus(d):
-            cek_kunci(d, e.anak[1].tipe, e.baris)
+            cek_kunci(v, d, e.anak[1].tipe, e.baris)
             e.tipe = bagian_kamus(d)[1]
         atau jika d == "teks" dan nomor:
             e.tipe = "teks"
         atau jika adalah_daftar(d) dan nomor:
             e.tipe = unsur(d)
         lainnya:
-            tolak(e.baris, "bentuknya daftar[angka bulat] atau teks[angka bulat]")
+            tolak(v, e.baris, "bentuknya daftar[angka bulat] atau teks[angka bulat]")
     atau jika e.op == "anggota":
         periksa_anggota(v, e)
     atau jika e.op == "kosong":
@@ -406,31 +454,35 @@ fungsi periksa(v: Pemeriksa, e: Simpul):
     atau jika e.op == "panggil":
         periksa_panggil(v, e)
         jika e.tipe == "":
-            tolak(e.baris, "fungsi \"" + e.isi + "\" tidak mengembalikan nilai")
+            tolak(v, e.baris, "fungsi \"" + e.isi + "\" tidak mengembalikan nilai")
     atau jika e.op == "var":
         i = cari_nama(v, e.isi)
-        jika i < 0:
-            tolak(e.baris, "variabel \"" + e.isi + "\" belum dibuat")
-        e.tipe = v.jenis[i]
+        tetap = cari_tetapan(v, e.isi)
+        jika i < 0 dan tetap != kosong:
+            salin_tetapan(e, tetap.anak[0])
+        atau jika i < 0:
+            tolak(v, e.baris, "variabel \"" + e.isi + "\" belum dibuat")
+        lainnya:
+            e.tipe = v.jenis[i]
     atau jika e.op == "angka":
         jika bukan bisa_angka(e.isi):
-            tolak(e.baris, "angka terlalu besar")
+            tolak(v, e.baris, "angka terlalu besar")
         e.tipe = "angka"
     atau jika e.op == "desimal":
         jika bukan bisa_desimal(ganti(e.isi, ".", ",")):
-            tolak(e.baris, "angka terlalu besar")
+            tolak(v, e.baris, "angka terlalu besar")
         e.tipe = "desimal"
     atau jika e.op == "teks" atau e.op == "logika":
         e.tipe = e.op
     atau jika e.op == "bukan":
         periksa(v, e.anak[0])
         jika e.anak[0].tipe != "logika":
-            tolak(e.baris, "'bukan' hanya untuk benar/salah")
+            tolak(v, e.baris, "'bukan' hanya untuk benar/salah")
         e.tipe = "logika"
     atau jika e.op == "negatif":
         periksa(v, e.anak[0])
         jika bukan bilangan(e.anak[0].tipe):
-            tolak(e.baris, "hanya angka yang bisa dinegatifkan")
+            tolak(v, e.baris, "hanya angka yang bisa dinegatifkan")
         e.tipe = e.anak[0].tipe
     lainnya:
         periksa_operasi(v, e)
@@ -439,7 +491,8 @@ fungsi periksa(v: Pemeriksa, e: Simpul):
 
 fungsi periksa_ulangi(v: Pemeriksa, c: Simpul, nilai: Simpul, t: teks):
     jika cari_nama(v, c.isi) >= 0:
-        tolak(nilai.baris, "nama \"" + c.isi + "\" sudah dipakai variabel lain")
+        tolak(v, nilai.baris, "nama \"" + c.isi + "\" sudah dipakai variabel lain")
+    boleh_jadi_nama(v, c.isi, nilai.baris)
     buat_nama(v, c.isi, t)
     periksa_blok(v, isi_bagian_dari(c, "maka"))
     pangkas(v, panjang(v.nama) - 1)
@@ -455,10 +508,10 @@ fungsi periksa_perintah(v: Pemeriksa, c: Simpul):
         periksa(v, target)
         jika target.op == "indeks":
             jika target.anak[0].tipe == "teks":
-                tolak(nilai.baris, "huruf di dalam teks tidak bisa diganti, buat teks baru")
+                tolak(v, nilai.baris, "huruf di dalam teks tidak bisa diganti, buat teks baru")
         periksa(v, nilai)
         jika bukan muat(target.tipe, nilai.tipe):
-            tolak(nilai.baris, "isinya harus " + target.tipe + ", bukan " + nilai.tipe)
+            tolak(v, nilai.baris, "isinya harus " + target.tipe + ", bukan " + nilai.tipe)
     atau jika c.op == "panggil":
         e = ekspresi_dari(c, "nilai")
         jika e.isi == "bebaskan":
@@ -476,27 +529,27 @@ fungsi periksa_nilai(v: Pemeriksa, c: Simpul):
     baris = nilai.baris
     jika c.op == "tampilkan":
         jika bukan dasar(dasar_daftar(t)):
-            tolak(baris, t + " tidak bisa ditampilkan langsung, tampilkan isinya satu per satu")
+            tolak(v, baris, t + " tidak bisa ditampilkan langsung, tampilkan isinya satu per satu")
     atau jika c.op == "hasil":
         jika v.kini.tipe == "":
-            tolak(baris, "fungsi \"" + v.kini.isi + "\" tidak punya tipe hasil (tambahkan '-> tipe')")
+            tolak(v, baris, "fungsi \"" + v.kini.isi + "\" tidak punya tipe hasil (tambahkan '-> tipe')")
         jika bukan muat(v.kini.tipe, t):
-            tolak(baris, "hasil harus " + v.kini.tipe + ", bukan " + t)
+            tolak(v, baris, "hasil harus " + v.kini.tipe + ", bukan " + t)
     atau jika c.op == "jika" atau c.op == "selama":
         jika t != "logika":
-            tolak(baris, "syarat '" + c.op + "' harus benar/salah")
+            tolak(v, baris, "syarat '" + c.op + "' harus benar/salah")
         periksa_blok(v, isi_bagian_dari(c, "maka"))
         periksa_blok(v, isi_bagian_dari(c, "lain"))
     atau jika c.op == "ulangi":
         sampai_ = ekspresi_dari(c, "sampai")
         periksa(v, sampai_)
         jika t != "angka" atau sampai_.tipe != "angka":
-            tolak(baris, "batas 'ulangi' harus angka bulat")
+            tolak(v, baris, "batas 'ulangi' harus angka bulat")
         langkah = cari_bagian(c, "langkah")
         jika langkah != kosong:
             periksa(v, langkah.anak[0])
             jika langkah.anak[0].tipe != "angka":
-                tolak(baris, "'langkah' harus angka bulat")
+                tolak(v, baris, "'langkah' harus angka bulat")
         periksa_ulangi(v, c, nilai, "angka")
     atau jika c.op == "ulangi_dalam":
         isi = "teks"
@@ -505,16 +558,17 @@ fungsi periksa_nilai(v: Pemeriksa, c: Simpul):
         atau jika adalah_kamus(t):
             isi = bagian_kamus(t)[0]
         atau jika t != "teks":
-            tolak(baris, "'ulangi ... dalam' hanya untuk daftar, kamus, dan teks")
+            tolak(v, baris, "'ulangi ... dalam' hanya untuk daftar, kamus, dan teks")
         periksa_ulangi(v, c, nilai, isi)
     atau jika c.op == "isi":
+        boleh_jadi_nama(v, c.isi, baris)
         i = cari_nama(v, c.isi)
         jika i < 0:
             jika t == "kosong":
-                tolak(baris, "variabel baru \"" + c.isi + "\" tidak bisa langsung diisi 'kosong' karena tipenya belum diketahui")
+                tolak(v, baris, "variabel baru \"" + c.isi + "\" tidak bisa langsung diisi 'kosong' karena tipenya belum diketahui")
             buat_nama(v, c.isi, t)
         atau jika bukan muat(v.jenis[i], t):
-            tolak(baris, "variabel \"" + c.isi + "\" bertipe " + v.jenis[i] + ", tidak bisa diisi " + t)
+            tolak(v, baris, "variabel \"" + c.isi + "\" bertipe " + v.jenis[i] + ", tidak bisa diisi " + t)
 
 # Variabel yang dibuat di dalam blok hilang saat blok selesai.
 fungsi periksa_blok(v: Pemeriksa, semua: daftar Simpul):
@@ -538,35 +592,38 @@ fungsi pasti_hasil(semua: daftar Simpul) -> logika:
                 hasil benar
     hasil salah
 
-fungsi cek_perulangan(semua: daftar Simpul, dalam_ulang: logika):
+fungsi cek_perulangan(v: Pemeriksa, semua: daftar Simpul, dalam_ulang: logika):
     ulangi c dalam semua:
         jika (c.op == "berhenti" atau c.op == "lewati") dan bukan dalam_ulang:
-            tolak(c.baris, "'" + c.op + "' hanya bisa dipakai di dalam perulangan")
+            tolak(v, c.baris, "'" + c.op + "' hanya bisa dipakai di dalam perulangan")
         ulang = dalam_ulang atau c.op == "selama" atau c.op == "ulangi" atau c.op == "ulangi_dalam"
-        cek_perulangan(isi_bagian_dari(c, "maka"), ulang)
-        cek_perulangan(isi_bagian_dari(c, "lain"), dalam_ulang)
+        cek_perulangan(v, isi_bagian_dari(c, "maka"), ulang)
+        cek_perulangan(v, isi_bagian_dari(c, "lain"), dalam_ulang)
 
 fungsi periksa_program(program: daftar Simpul):
-    v = Pemeriksa(daftar(teks), daftar(teks), daftar(Simpul), kosong, daftar(Simpul), daftar(Simpul))
+    v = Pemeriksa(daftar(teks), daftar(teks), daftar(Simpul), kosong, daftar(Simpul), daftar(Simpul), daftar(Simpul), "")
     semua_fungsi = daftar(Simpul)
     ulangi f dalam program:
         jika f.op == "fungsi":
             tambahkan(semua_fungsi, f)
-        atau jika f.op != "struktur" dan f.op != "pustaka":
+        atau jika f.op != "struktur" dan f.op != "pustaka" dan f.op != "konstanta" dan f.op != "pakai":
             belum(f.op)
     daftar_struktur(v, program)
     ulangi f dalam semua_fungsi:
         jika cari_struktur(v, f.isi) != kosong:
-            tolak(f.baris, "nama \"" + f.isi + "\" sudah dipakai struktur")
+            tolak(v, f.baris, "nama \"" + f.isi + "\" sudah dipakai struktur")
         cek_tipe(v, f.tipe, f.baris)
         jika cari_fungsi(v, f.isi) != kosong:
-            tolak(f.baris, "fungsi \"" + f.isi + "\" sudah ada")
+            tolak(v, f.baris, "fungsi \"" + f.isi + "\" sudah ada")
         jika posisi(BAWAAN, " " + f.isi + " ") >= 0:
-            tolak(f.baris, "\"" + f.isi + "\" sudah dipakai fungsi bawaan")
+            tolak(v, f.baris, "\"" + f.isi + "\" sudah dipakai fungsi bawaan")
         tambahkan(v.fungsi_ada, f)
     daftar_pustaka(v, program)
+    daftar_konstanta(v, program)
     ulangi f dalam semua_fungsi:
-        cek_perulangan(isi_bagian_dari(f, "isi"), salah)
+        v.awalan = asal(f)
+        cek_perulangan(v, isi_bagian_dari(f, "isi"), salah)
+    v.awalan = ""
     utama_ = cari_fungsi(v, "utama")
     sah = utama_ != kosong
     jika sah:
@@ -580,8 +637,11 @@ fungsi periksa_program(program: daftar Simpul):
         ulangi a dalam param_dari(f):
             cek_tipe(v, a.tipe, f.baris)
             jika cari_nama(v, a.isi) >= 0:
-                tolak(f.baris, "parameter \"" + a.isi + "\" ditulis dua kali")
+                tolak(v, f.baris, "parameter \"" + a.isi + "\" ditulis dua kali")
+            boleh_jadi_nama(v, a.isi, f.baris)
             buat_nama(v, a.isi, a.tipe)
+        v.awalan = asal(f)
         periksa_blok(v, isi_bagian_dari(f, "isi"))
+        v.awalan = ""
         jika f.tipe != "" dan bukan pasti_hasil(isi_bagian_dari(f, "isi")):
-            tolak(f.baris, "fungsi \"" + f.isi + "\" tidak selalu mengembalikan 'hasil'")
+            tolak(v, f.baris, "fungsi \"" + f.isi + "\" tidak selalu mengembalikan 'hasil'")

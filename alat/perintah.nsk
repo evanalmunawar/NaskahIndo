@@ -4,7 +4,7 @@ pakai ekspresi
 
 # Membungkus satu atau banyak simpul dengan nama bagiannya.
 fungsi bagian(nama: teks, anak: daftar Simpul) -> Simpul:
-    hasil Simpul(nama, "", "", anak, 0)
+    hasil Simpul(nama, "", "", anak, 0, "")
 
 fungsi satu(nama: teks, e: Simpul) -> Simpul:
     s = simpul(nama, "")
@@ -244,7 +244,7 @@ fungsi ur_program(p: Pengurai) -> daftar Simpul:
         atau jika lihat(p).jenis == "NAMA" dan berikutnya(p) == "=":
             nama = maju(p)
             maju(p)
-            k = simpul("konstanta", nama.isi)
+            k = simpul_di(nama, "konstanta", nama.isi)
             tambahkan(k.anak, ur_ekspresi(p))
             akhir_baris(p, "ada sisa tulisan setelah nilai konstanta")
             tambahkan(tetapan, k)
